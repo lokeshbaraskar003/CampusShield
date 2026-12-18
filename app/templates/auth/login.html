@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}CampusShield | University of Hyderabad Security Portal{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-3 py-md-4">
+    <div class="col-xl-11">
+        <div class="row g-4 align-items-stretch">
+            <!-- Left Side: Official University Security Information & Guidelines -->
+            <div class="col-lg-7 order-2 order-lg-1">
+                <div class="app-card p-3 p-sm-4 p-md-5 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="d-flex align-items-center mb-4">
+                            <div class="me-3">
+                                <img src="{{ url_for('static', filename='images/uoh_logo.png') }}" alt="University of Hyderabad Seal" style="width: 62px; height: 62px; max-width: 18vw; object-fit: contain;">
+                            </div>
+                            <div>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fw-bold mb-1" style="color: var(--uoh-navy) !important; border-color: var(--uoh-navy) !important;">OFFICIAL PORTAL</span>
+                                <h2 class="fw-bold mb-0" style="color: var(--uoh-navy);">CampusShield</h2>
+                                <p class="text-secondary small mb-0">Campus Access & Visitor Security Portal — University of Hyderabad</p>
+                            </div>
+                        </div>
+
+                        <p class="text-slate-700 fs-6 mb-4">
+                            CampusShield provides centralized digital access control, gate verification, and visitor entry authorization across the University of Hyderabad campus.
+                        </p>
+
+                        <!-- Operational Security Guidelines & Info -->
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fa-solid fa-clock text-primary me-2"></i>
+                                        <h6 class="fw-bold mb-0 text-dark">Gate Operating Hours</h6>
+                                    </div>
+                                    <ul class="small text-secondary mb-0 ps-3">
+                                        <li><strong>South Gate:</strong> 24x7 Open (24 Hours)</li>
+                                        <li><strong>North Gate:</strong> 24x7 Open (24 Hours)</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fa-solid fa-headset text-danger me-2"></i>
+                                        <h6 class="fw-bold mb-0 text-dark">Security Helpline</h6>
+                                    </div>
+                                    <p class="small text-secondary mb-1">Emergency Control Room:</p>
+                                    <p class="fw-bold text-danger mb-0"><i class="fa-solid fa-phone me-1"></i> +91 40 2313 2100</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fa-solid fa-id-card text-success me-2"></i>
+                                        <h6 class="fw-bold mb-0 text-dark">Member Identification</h6>
+                                    </div>
+                                    <p class="small text-secondary mb-0">Students and Faculty must present official UoH ID cards for digital gate verification.</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 rounded-3 border bg-light h-100">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <i class="fa-solid fa-qrcode text-warning me-2"></i>
+                                        <h6 class="fw-bold mb-0 text-dark">Visitor Pre-Registration</h6>
+                                    </div>
+                                    <p class="small text-secondary mb-0">Host faculty & students can issue pre-registration QR passes for expedited gate clearance.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Facing Any Problems? Support Notice -->
+                        <div class="p-3 rounded-3 border bg-light mb-4">
+                            <div class="d-flex align-items-center mb-1">
+                                <i class="fa-solid fa-circle-question text-primary me-2 fs-5"></i>
+                                <h6 class="fw-bold mb-0 text-dark">Facing Any Problems?</h6>
+                            </div>
+                            <p class="small text-secondary mb-2">
+                                If you are facing any problems or need any assistance, please feel free to contact us by sending an email to the administrator.
+                            </p>
+                            <a href="mailto:campusshield7@gmail.com" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold">
+                                <i class="fa-solid fa-envelope me-1"></i> Contact Admin: campusshield7@gmail.com
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Campus Location Footer -->
+                    <div class="pt-3 border-top text-secondary small d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <i class="fa-solid fa-building-columns me-1" style="color: var(--uoh-navy);"></i> <strong>University of Hyderabad</strong>, Gachibowli
+                        </div>
+                        <div>
+                            <i class="fa-solid fa-shield me-1 text-success"></i> Campus Security Division
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Login Portal Form & Quick Testing Access -->
+            <div class="col-lg-5 order-1 order-lg-2">
+                <div class="app-card p-3 p-sm-4 p-md-5 h-100">
+                    <div>
+                        <div class="text-center mb-4">
+                            <h4 class="fw-bold mb-1" style="color: var(--uoh-navy);"><i class="fa-solid fa-right-to-bracket me-2"></i> Portal Login</h4>
+                            <p class="text-secondary small">Access Administrator, Security Guard, Faculty or Student Portal</p>
+                        </div>
+
+                        <form method="POST" action="{{ url_for('auth.login') }}" id="login_form">
+                            <div class="mb-3">
+                                <label class="form-label text-secondary small fw-bold">COLLEGE ID / USERNAME</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa-solid fa-id-card"></i></span>
+                                    <input type="text" name="username" id="input_username" class="form-control" placeholder="e.g. 25MCMC27 or admin" required autofocus>
+                                </div>
+                            </div>
+
+                            <div class="mb-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label text-secondary small fw-bold mb-0">PASSWORD</label>
+                                    <a href="{{ url_for('auth.forgot_password') }}" class="small text-primary text-decoration-none fw-semibold">
+                                        <i class="fa-solid fa-key me-1"></i> Forgot Password?
+                                    </a>
+                                </div>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa-solid fa-key"></i></span>
+                                    <input type="password" name="password" id="input_password" class="form-control" placeholder="Enter password" required>
+                                    <button type="button" class="btn btn-outline-secondary toggle-password-btn" aria-label="Show password" title="Show password">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100 py-2.5 fw-bold rounded-2 shadow-sm fs-6 mb-3" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">
+                                <i class="fa-solid fa-right-to-bracket me-2"></i> Sign In to Portal
+                            </button>
+                        </form>
+
+                        <div class="text-center mb-3">
+                            <a href="{{ url_for('auth.register') }}" class="text-primary small text-decoration-none fw-semibold">
+                                <i class="fa-solid fa-user-plus me-1"></i> New Student / Faculty Member? Register Here
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Quick Testing Section -->
+                    <div class="pt-3 border-top">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="text-secondary small fw-bold"><i class="fa-solid fa-vial me-1 text-warning"></i> Demo Quick Login (Select Role)</span>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-6">
+                                <button type="button" class="btn btn-demo-quick w-100" onclick="quickLogin('admin', 'Admin@123')">
+                                    <i class="fa-solid fa-user-shield me-1 text-primary"></i> Administrator
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-demo-quick w-100" onclick="quickLogin('guard1', 'Guard@123')">
+                                    <i class="fa-solid fa-shield me-1 text-warning"></i> Security Guard
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-demo-quick w-100" onclick="quickLogin('25MCMC27', 'Student@123')">
+                                    <i class="fa-solid fa-user-graduate me-1 text-success"></i> Student
+                                </button>
+                            </div>
+                            <div class="col-6">
+                                <button type="button" class="btn btn-demo-quick w-100" onclick="quickLogin('UOH-FAC-101', 'Faculty@123')">
+                                    <i class="fa-solid fa-user-tie me-1 text-info"></i> Faculty Member
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function quickLogin(username, password) {
+    document.getElementById('input_username').value = username;
+    document.getElementById('input_password').value = password;
+    document.getElementById('login_form').submit();
+}
+</script>
+{% endblock %}

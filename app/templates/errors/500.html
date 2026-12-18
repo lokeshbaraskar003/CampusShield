@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Internal Server Error | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 py-5 text-center">
+    <div class="col-md-6">
+        <div class="glass-card p-5">
+            <h1 class="display-1 fw-bold text-warning">500</h1>
+            <h3 class="fw-bold mb-3">Internal Server Error</h3>
+            <p class="text-secondary mb-4">An unexpected system error occurred. The administrative audit log has recorded this event.</p>
+            <a href="{{ url_for('auth.index') }}" class="btn btn-warning btn-lg px-4 rounded-pill fw-bold">
+                <i class="fa-solid fa-house me-2"></i> Return to Homepage
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

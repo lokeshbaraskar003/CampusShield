@@ -1,0 +1,40 @@
+<!-- Right-Side Slide-Over Drawer: Gate Arrival Alerts & Security Notifications -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="notificationsDrawer" aria-labelledby="notificationsDrawerLabel" style="width: 420px; max-width: 92vw;">
+    <div class="offcanvas-header border-bottom bg-light">
+        <div class="d-flex align-items-center gap-2">
+            <h5 class="offcanvas-title fw-bold mb-0" id="notificationsDrawerLabel" style="color: var(--uoh-navy);">
+                <i class="fa-solid fa-bell me-2 text-warning"></i> Gate Arrival Alerts & Security Notifications
+            </h5>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+    </div>
+    <div class="offcanvas-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary">Live Alerts</span>
+            <span class="text-secondary small">{{ notifications|length if notifications else 0 }} notification(s)</span>
+        </div>
+
+        {% if notifications %}
+            <div class="list-group list-group-flush">
+                {% for notif in notifications %}
+                    <div class="list-group-item bg-transparent px-0 py-3 border-bottom">
+                        <div class="d-flex align-items-start justify-content-between gap-2">
+                            <div class="fw-bold text-dark mb-1">
+                                <i class="fa-solid fa-person-walking-arrow-right me-2 text-success"></i>{{ notif.title }}
+                            </div>
+                            <span class="text-secondary small text-nowrap">
+                                <i class="fa-solid fa-clock me-1"></i>{{ notif.created_at.strftime('%b %d, %I:%M %p') }}
+                            </span>
+                        </div>
+                        <p class="mb-0 text-secondary small">{{ notif.message }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="p-4 text-center text-secondary bg-light rounded-3 small border mt-2">
+                <i class="fa-solid fa-bell-slash fs-4 d-block mb-2 text-muted"></i>
+                No arrival notifications at this time. When a visitor or guest arrives at the gate for you, real-time alerts will appear here.
+            </div>
+        {% endif %}
+    </div>
+</div>

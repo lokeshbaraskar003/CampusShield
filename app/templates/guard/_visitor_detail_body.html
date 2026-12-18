@@ -1,0 +1,355 @@
+<div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-3 border-bottom gap-2">
+    <div>
+        <h5 class="fw-bold mb-1" style="color: var(--uoh-navy);">
+            {{ visitor.full_name if visitor else log.person_display_name }}
+        </h5>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <code class="fw-bold">{{ log.access_id_code }}</code>
+            {% if log.is_pre_registered %}
+                <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                    <i class="fa-solid fa-ticket me-1"></i> Pre-Registered ({{ log.pre_registration.reference_code }})
+                </span>
+            {% else %}
+                <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                    <i class="fa-solid fa-person-walking me-1"></i> Walk-In
+                </span>
+            {% endif %}
+        </div>
+    </div>
+    <div>
+        {% if log.status == 'INSIDE' %}
+            <span class="badge bg-success-subtle text-success border border-success fs-6 px-3 py-2 fw-semibold">
+                <i class="fa-solid fa-circle me-1 small"></i> Active
+            </span>
+        {% else %}
+            <span class="badge bg-secondary-subtle text-secondary border border-secondary fs-6 px-3 py-2 fw-semibold">
+                <i class="fa-solid fa-check-double me-1"></i> Exited
+            </span>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Visitor Photographs (Walk-in / Pre-Reg) -->
+{% set person_photo = (visitor.photo_url if visitor and visitor.photo_url else (pre_reg.photo_url if pre_reg and pre_reg.photo_url else None)) %}
+<div class="card border-0 bg-light mb-3">
+    <div class="card-body">
+        <h6 class="fw-bold text-uppercase small text-secondary mb-3">
+            <i class="fa-solid fa-camera me-1 text-primary"></i> Visitor Photographs
+        </h6>
+        {% if person_photo or (visitor and (visitor.vehicle_photo_url or visitor.extra_photo_list)) %}
+            <div class="row g-3">
+                {% if person_photo %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-white rounded border text-center">
+                            <span class="small fw-semibold text-secondary d-block mb-2">Visitor Photo</span>
+                            <a href="{{ person_photo }}" target="_blank">
+                                <img src="{{ person_photo }}" class="img-fluid rounded" style="max-height: 190px; object-fit: cover;" alt="Visitor Photo">
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if visitor and visitor.vehicle_photo_url %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-white rounded border text-center">
+                            <span class="small fw-semibold text-secondary d-block mb-2">
+                                Vehicle Photo{% if visitor.vehicle_number %} ({{ visitor.vehicle_number }}){% endif %}
+                            </span>
+                            <a href="{{ visitor.vehicle_photo_url }}" target="_blank">
+                                <img src="{{ visitor.vehicle_photo_url }}" class="img-fluid rounded" style="max-height: 190px; object-fit: cover;" alt="Vehicle Photo">
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+                {% if visitor and visitor.extra_photo_list %}
+                    <div class="col-md-4">
+                        <div class="p-2 bg-white rounded border">
+                            <span class="small fw-semibold text-secondary d-block mb-2">Additional Photos ({{ visitor.extra_photo_list|length }})</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for ex_url in visitor.extra_photo_list %}
+                                    <a href="{{ ex_url }}" target="_blank">
+                                        <img src="{{ ex_url }}" class="rounded border" style="width: 82px; height: 82px; object-fit: cover;" alt="Extra Photo">
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        {% else %}
+            <div class="text-secondary small fst-italic">No photograph captured for this visit.</div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <!-- Complete Visitor Details -->
+    <div class="col-md-6">
+        <div class="card h-100 border">
+            <div class="card-header bg-light fw-bold small text-uppercase text-secondary">
+                <i class="fa-solid fa-user me-1 text-primary"></i> Complete Visitor Details
+            </div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-5 text-secondary">Full Name</dt>
+                    <dd class="col-7 fw-semibold">{{ visitor.full_name if visitor else log.person_display_name }}</dd>
+
+                    <dt class="col-5 text-secondary">Phone Number</dt>
+                    <dd class="col-7">{{ visitor.phone if visitor and visitor.phone else '—' }}</dd>
+
+                    <dt class="col-5 text-secondary">Visitor Type</dt>
+                    <dd class="col-7"><span class="badge bg-secondary">{{ log.person_type }}</span></dd>
+
+                    <dt class="col-5 text-secondary">Govt / Valid ID</dt>
+                    <dd class="col-7">
+                        {% if visitor and visitor.govt_id_number and visitor.govt_id_number.strip() and visitor.govt_id_number.strip() not in ['—', 'N/A', 'None', 'NONE'] %}
+                            {{ visitor.govt_id_type or 'Valid ID' }}: <code>{{ visitor.govt_id_number.strip() }}</code>
+                        {% else %}
+                            <span class="badge bg-secondary bg-opacity-25 text-secondary border">Person not added or none</span>
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-5 text-secondary">Vehicle Number</dt>
+                    <dd class="col-7">{{ visitor.vehicle_number if visitor and visitor.vehicle_number else '—' }}</dd>
+
+                    <dt class="col-5 text-secondary">Address</dt>
+                    <dd class="col-7">{{ visitor.address if visitor and visitor.address else '—' }}</dd>
+
+                    <dt class="col-5 text-secondary">Entry Notes</dt>
+                    <dd class="col-7 mb-0">{{ log.notes or '—' }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <!-- Host Details (Student / Faculty) -->
+    <div class="col-md-6">
+        <div class="card h-100 border">
+            <div class="card-header bg-light fw-bold small text-uppercase text-secondary">
+                <i class="fa-solid fa-user-tie me-1 text-primary"></i> Host Details (Student / Faculty)
+            </div>
+            <div class="card-body small">
+                {% if host_user and host_user.student_profile %}
+                    {% set stu = host_user.student_profile %}
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Host Role</dt>
+                        <dd class="col-7"><span class="badge bg-primary-subtle text-primary border border-primary-subtle">Student</span></dd>
+
+                        <dt class="col-5 text-secondary">Name</dt>
+                        <dd class="col-7 fw-semibold">{{ stu.full_name }}</dd>
+
+                        <dt class="col-5 text-secondary">College ID</dt>
+                        <dd class="col-7"><code>{{ stu.college_id_number }}</code></dd>
+
+                        <dt class="col-5 text-secondary">Department</dt>
+                        <dd class="col-7">{{ stu.department.name if stu.department else '—' }}</dd>
+
+                        <dt class="col-5 text-secondary">Program / Batch</dt>
+                        <dd class="col-7">{{ stu.degree_program }} ({{ stu.batch_year }})</dd>
+
+                        <dt class="col-5 text-secondary">Hostel / Room</dt>
+                        <dd class="col-7">
+                            {{ stu.hostel.name if stu.hostel else 'Day Scholar / N/A' }}{% if stu.room_number %} — Room {{ stu.room_number }}{% endif %}
+                        </dd>
+
+                        <dt class="col-5 text-secondary">Phone</dt>
+                        <dd class="col-7">{{ stu.phone }}</dd>
+
+                        <dt class="col-5 text-secondary">Email</dt>
+                        <dd class="col-7 mb-0">{{ host_user.email }}</dd>
+                    </dl>
+                {% elif host_user and host_user.faculty_profile %}
+                    {% set fac = host_user.faculty_profile %}
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Host Role</dt>
+                        <dd class="col-7"><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Faculty</span></dd>
+
+                        <dt class="col-5 text-secondary">Name</dt>
+                        <dd class="col-7 fw-semibold">{{ fac.full_name }}</dd>
+
+                        <dt class="col-5 text-secondary">Employee ID</dt>
+                        <dd class="col-7"><code>{{ fac.employee_id }}</code></dd>
+
+                        <dt class="col-5 text-secondary">Department</dt>
+                        <dd class="col-7">{{ fac.department.name if fac.department else '—' }}</dd>
+
+                        <dt class="col-5 text-secondary">Designation</dt>
+                        <dd class="col-7">{{ fac.designation }}</dd>
+
+                        <dt class="col-5 text-secondary">Office</dt>
+                        <dd class="col-7">{{ fac.office_location or '—' }}</dd>
+
+                        <dt class="col-5 text-secondary">Phone</dt>
+                        <dd class="col-7">{{ fac.phone }}</dd>
+
+                        <dt class="col-5 text-secondary">Email</dt>
+                        <dd class="col-7 mb-0">{{ host_user.email }}</dd>
+                    </dl>
+                {% elif host_user %}
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Host Role</dt>
+                        <dd class="col-7">{{ host_user.role_name or 'Member' }}</dd>
+
+                        <dt class="col-5 text-secondary">Username / ID</dt>
+                        <dd class="col-7"><code>{{ host_user.username }}</code></dd>
+
+                        <dt class="col-5 text-secondary">Email</dt>
+                        <dd class="col-7 mb-0">{{ host_user.email }}</dd>
+                    </dl>
+                {% else %}
+                    <p class="text-secondary fst-italic mb-0">No host member linked (Walk-In visit without Host ID).</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Host Pre-Registration Information -->
+<div class="card border mb-3">
+    <div class="card-header bg-light fw-bold small text-uppercase text-secondary">
+        <i class="fa-solid fa-calendar-check me-1 text-info"></i> Pre-Registration Information Provided by Host
+    </div>
+    <div class="card-body small">
+        {% if pre_reg %}
+            <dl class="row mb-0">
+                <dt class="col-sm-3 text-secondary">Reference Code</dt>
+                <dd class="col-sm-3"><code>{{ pre_reg.reference_code }}</code></dd>
+
+                <dt class="col-sm-3 text-secondary">Pass Status</dt>
+                <dd class="col-sm-3"><span class="badge bg-secondary">{{ pre_reg.status }}</span></dd>
+
+                <dt class="col-sm-3 text-secondary">Visitor Name (Host Input)</dt>
+                <dd class="col-sm-3 fw-semibold">{{ pre_reg.visitor_name }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Visitor Phone (Host Input)</dt>
+                <dd class="col-sm-3">{{ pre_reg.visitor_phone }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Visitor Category</dt>
+                <dd class="col-sm-3">{{ pre_reg.category.name if pre_reg.category else '—' }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Relationship</dt>
+                <dd class="col-sm-3">{{ pre_reg.relationship or '—' }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Visit Date</dt>
+                <dd class="col-sm-3">{{ pre_reg.visit_date }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Expected Arrival / Exit</dt>
+                <dd class="col-sm-3">
+                    {{ pre_reg.expected_arrival.strftime('%I:%M %p') if pre_reg.expected_arrival else '—' }}
+                    {% if pre_reg.expected_departure %} to {{ pre_reg.expected_departure.strftime('%I:%M %p') }}{% endif %}
+                </dd>
+
+                <dt class="col-sm-3 text-secondary">Destination / Hostel / Dept</dt>
+                <dd class="col-sm-3">{{ pre_reg.destination_info or '—' }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Govt / Valid ID (Host Input)</dt>
+                <dd class="col-sm-3">
+                    {% if pre_reg and pre_reg.govt_id_number and pre_reg.govt_id_number.strip() and pre_reg.govt_id_number.strip() not in ['—', 'N/A', 'None', 'NONE'] %}
+                        {{ pre_reg.govt_id_type or 'Valid ID' }}: <code>{{ pre_reg.govt_id_number.strip() }}</code>
+                    {% else %}
+                        <span class="badge bg-secondary bg-opacity-25 text-secondary border">Person not added or none</span>
+                    {% endif %}
+                    {% if pre_reg.vehicle_number %} | Vehicle: {{ pre_reg.vehicle_number }}{% endif %}
+                </dd>
+
+                <dt class="col-sm-3 text-secondary">Purpose of Visit</dt>
+                <dd class="col-sm-9">{{ pre_reg.purpose }}</dd>
+
+                <dt class="col-sm-3 text-secondary">Pre-Registered On</dt>
+                <dd class="col-sm-9 mb-0">{{ pre_reg.created_at.strftime('%b %d, %Y %I:%M %p') if pre_reg.created_at else '—' }}</dd>
+            </dl>
+        {% else %}
+            <p class="text-secondary fst-italic mb-0">Walk-In Registration (No pre-registration submitted by host).</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Entry & Exit Details -->
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card h-100 border">
+            <div class="card-header bg-light fw-bold small text-uppercase text-secondary">
+                <i class="fa-solid fa-right-to-bracket me-1 text-success"></i> Entry Details
+            </div>
+            <div class="card-body small">
+                <dl class="row mb-0">
+                    <dt class="col-5 text-secondary">Entry Gate</dt>
+                    <dd class="col-7 fw-semibold">{{ log.entry_gate.name if log.entry_gate else 'North Gate' }}</dd>
+
+                    <dt class="col-5 text-secondary">Entry Time</dt>
+                    <dd class="col-7">{{ log.entry_time.strftime('%b %d, %Y %I:%M %p') }}</dd>
+
+                    <dt class="col-5 text-secondary">Registered By Guard</dt>
+                    <dd class="col-7">
+                        {% if log.entry_guard %}
+                            <strong>{{ log.entry_guard.full_name }}</strong> (ID: {{ log.entry_guard.badge_number }})
+                            {% if current_guard_id and log.guard_id == current_guard_id %}
+                                <span class="badge bg-primary ms-1">You</span>
+                            {% endif %}
+                        {% else %}
+                            Security Desk
+                        {% endif %}
+                    </dd>
+
+                    <dt class="col-5 text-secondary">Verification Method</dt>
+                    <dd class="col-7 mb-0">{{ log.verification_method }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card h-100 border">
+            <div class="card-header bg-light fw-bold small text-uppercase text-secondary">
+                <i class="fa-solid fa-right-from-bracket me-1 text-danger"></i> Exit Details
+            </div>
+            <div class="card-body small">
+                {% if log.status == 'EXITED' %}
+                    <dl class="row mb-0">
+                        <dt class="col-5 text-secondary">Exit Gate</dt>
+                        <dd class="col-7 fw-semibold">{{ log.exit_gate.name if log.exit_gate else 'North Gate' }}</dd>
+
+                        <dt class="col-5 text-secondary">Exit Time</dt>
+                        <dd class="col-7">{{ log.exit_time.strftime('%b %d, %Y %I:%M %p') if log.exit_time else '—' }}</dd>
+
+                        <dt class="col-5 text-secondary">Duration Inside</dt>
+                        <dd class="col-7">{{ log.duration_minutes if log.duration_minutes is not none else 0 }} min</dd>
+
+                        <dt class="col-5 text-secondary">Exit Recorded By</dt>
+                        <dd class="col-7 mb-0">
+                            {% if log.exit_guard %}
+                                <strong>{{ log.exit_guard.full_name }}</strong> (ID: {{ log.exit_guard.badge_number }})
+                                {% if current_guard_id and log.exit_guard_id == current_guard_id %}
+                                    <span class="badge bg-primary ms-1">You</span>
+                                {% endif %}
+                            {% else %}
+                                Security Desk
+                            {% endif %}
+                        </dd>
+                    </dl>
+                {% else %}
+                    <p class="text-success fw-semibold mb-2">
+                        <i class="fa-solid fa-circle me-1 small"></i> Visitor is currently Active inside campus.
+                    </p>
+                    {% if current_user.role_name == 'GUARD' %}
+                        <form method="POST" action="{{ url_for('guard.process_exit', log_id=log.id) }}" class="d-flex flex-wrap align-items-center gap-2">
+                            <input type="hidden" name="next" value="{{ next_target or 'dashboard' }}">
+                            <select name="exit_gate_id" class="form-select form-select-sm" style="width: auto;" aria-label="Exit Gate">
+                                {% for g in gates %}
+                                    <option value="{{ g.id }}" {{ 'selected' if g.id == current_gate_id else '' }}>{{ g.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3">
+                                <i class="fa-solid fa-right-from-bracket me-1"></i> Record Exit
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-secondary py-2 px-3 d-inline-flex align-items-center mb-0 small text-secondary">
+                            <i class="fa-solid fa-shield-halved me-2 text-primary"></i>
+                            <span>Exit recording is restricted to Security Guards at campus gates.</span>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>

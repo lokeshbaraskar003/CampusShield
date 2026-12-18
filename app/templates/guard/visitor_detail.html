@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Visitor Record Details | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-10">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: var(--uoh-navy);">
+                <i class="fa-solid fa-address-card text-primary me-2"></i> Visitor Entry & Exit Details
+            </h4>
+            {% if current_user.role_name == 'ADMIN' %}
+                {% if next_target == 'entry_logs' %}
+                    <a href="{{ url_for('guard.entry_logs') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Visitor Records
+                    </a>
+                {% elif next_target == 'active_inside' %}
+                    <a href="{{ url_for('guard.active_inside') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Active Inside
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Admin Dashboard
+                    </a>
+                {% endif %}
+            {% else %}
+                {% if next_target == 'entry_logs' %}
+                    <a href="{{ url_for('guard.entry_logs') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Entry Logs
+                    </a>
+                {% elif next_target == 'active_inside' %}
+                    <a href="{{ url_for('guard.active_inside') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Active Inside
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('guard.dashboard') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-arrow-left me-1"></i> Back to Guard Dashboard
+                    </a>
+                {% endif %}
+            {% endif %}
+        </div>
+
+        <div class="glass-card p-4">
+            {% include 'guard/_visitor_detail_body.html' %}
+        </div>
+    </div>
+</div>
+{% endblock %}

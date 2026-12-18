@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Administrator Dashboard | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-chart-line text-success me-2"></i> Central Security Administrator Dashboard</h2>
+        <p class="text-secondary mb-0">University of Hyderabad Campus Control Center</p>
+    </div>
+</div>
+
+<!-- Stat Counters Grid -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="glass-card stat-box emerald">
+            <span class="text-secondary small fw-bold">REGISTERED STUDENTS</span>
+            <div class="stat-number text-success">{{ total_students }}</div>
+            <i class="fa-solid fa-user-graduate stat-icon text-success"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-box cyan">
+            <span class="text-secondary small fw-bold">FACULTY MEMBERS</span>
+            <div class="stat-number text-info">{{ total_faculty }}</div>
+            <i class="fa-solid fa-user-tie stat-icon text-info"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-box amber">
+            <span class="text-secondary small fw-bold">SECURITY GUARDS</span>
+            <div class="stat-number text-warning">{{ total_guards }}</div>
+            <i class="fa-solid fa-shield-cat stat-icon text-warning"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <a href="{{ url_for('guard.active_inside') }}" class="text-decoration-none">
+            <div class="glass-card stat-box rose">
+                <span class="text-secondary small fw-bold">ACTIVE PEOPLE INSIDE</span>
+                <div class="stat-number text-danger">{{ active_inside }}</div>
+                <i class="fa-solid fa-people-roof stat-icon text-danger"></i>
+            </div>
+        </a>
+    </div>
+</div>
+
+<!-- Pending User Registration Requests Banner/Card -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="glass-card p-4">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0">
+                    <i class="fa-solid fa-user-clock me-2 text-warning"></i>
+                    Pending User Registration Requests
+                    <span class="badge bg-warning text-dark ms-2">{{ pending_approvals }}</span>
+                </h5>
+                <a href="{{ url_for('admin.users', status='PENDING') }}" class="btn btn-outline-warning btn-sm fw-bold">
+                    <i class="fa-solid fa-users-gear me-1"></i> Review All Requests
+                </a>
+            </div>
+            {% if pending_users %}
+                <div class="list-group list-group-flush">
+                    {% for pu in pending_users %}
+                        {% set p_prof = pu.student_profile or pu.faculty_profile %}
+                        <a href="{{ url_for('admin.users', status='PENDING', review=pu.id) }}" class="list-group-item list-group-item-action bg-transparent text-dark border-secondary-subtle d-flex justify-content-between align-items-center flex-wrap gap-2 py-3">
+                            <div>
+                                <div class="fw-bold">
+                                    <code>{{ pu.username }}</code> — {{ p_prof.full_name if p_prof else pu.username }}
+                                    <span class="badge bg-primary bg-opacity-25 text-info border border-info ms-2">{{ pu.role_name }}</span>
+                                </div>
+                                <div class="small text-secondary mt-1">
+                                    {{ pu.email }}
+                                    {% if p_prof and p_prof.department %} | {{ p_prof.department.name }} ({{ p_prof.department.code }}){% endif %}
+                                    {% if pu.student_profile %} | {{ pu.student_profile.degree_program }} (Batch {{ pu.student_profile.batch_year }}){% elif pu.faculty_profile %} | {{ pu.faculty_profile.designation }}{% endif %}
+                                </div>
+                            </div>
+                            <span class="btn btn-sm btn-outline-info rounded-pill px-3">
+                                <i class="fa-solid fa-eye me-1"></i> Check Full Details
+                            </span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="text-secondary small mb-0">No pending user registration requests right now.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left: Recent System Audit Events -->
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i> Recent System Audit Logs</h5>
+                <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-light btn-sm">View All Logs</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>ACTION</th>
+                            <th>DETAILS</th>
+                            <th>TIMESTAMP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in recent_events %}
+                            <tr>
+                                <td><span class="badge bg-dark border border-secondary text-info">{{ event.action }}</span></td>
+                                <td class="small">{{ event.details }}</td>
+                                <td class="small text-secondary">{{ event.timestamp.strftime('%H:%M:%S') }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="3" class="text-center text-secondary py-3">No audit events recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: Currently Inside Campus Sample -->
+    <div class="col-lg-6">
+        <div class="glass-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-users me-2 text-success"></i> Active Campus Occupants</h5>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('guard.entry_logs') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-clipboard-list me-1"></i> Visitor Logs</a>
+                    <a href="{{ url_for('guard.active_inside') }}" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-eye me-1"></i> View All Inside</a>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>TYPE</th>
+                            <th>NAME / IDENTIFIER</th>
+                            <th>ENTRY TIME</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in active_occupants %}
+                            <tr>
+                                <td><span class="badge bg-secondary">{{ log.person_type }}</span></td>
+                                <td class="fw-bold">
+                                    <a href="{{ url_for('guard.visitor_log_detail', log_id=log.id, next='admin_dashboard') }}" class="text-decoration-none text-dark">
+                                        {{ log.person_display_name }} <i class="fa-solid fa-arrow-up-right-from-square text-secondary ms-1 small"></i>
+                                    </a>
+                                </td>
+                                <td>{{ log.entry_time.strftime('%I:%M %p') }}</td>
+                                <td><span class="badge-status-inside">INSIDE</span></td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="text-center text-secondary py-3">No active occupants inside campus.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

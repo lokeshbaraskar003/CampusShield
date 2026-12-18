@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}Guard Operations Hub | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="fw-bold mb-1"><i class="fa-solid fa-shield-cat text-warning me-2"></i> Security Guard Gate Operations Hub</h2>
+        <p class="text-secondary mb-0">Active Gate: <strong class="text-info">{{ current_gate.name if current_gate else 'North Gate' }} (24x7 Open)</strong> | Server Time: <span id="liveClock" class="fw-bold text-success"></span></p>
+    </div>
+</div>
+
+<!-- Stat Counters Bar -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="glass-card stat-box emerald">
+            <span class="text-secondary small fw-bold">ACTIVE VISITORS INSIDE</span>
+            <div class="stat-number text-success">{{ active_inside_count }}</div>
+            <i class="fa-solid fa-people-roof stat-icon text-success"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-box cyan">
+            <span class="text-secondary small fw-bold">TODAY'S VISITOR ENTRIES</span>
+            <div class="stat-number text-info">{{ entries_today }}</div>
+            <i class="fa-solid fa-right-to-bracket stat-icon text-info"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-box amber">
+            <span class="text-secondary small fw-bold">TODAY'S VISITOR EXITS</span>
+            <div class="stat-number text-warning">{{ exits_today }}</div>
+            <i class="fa-solid fa-right-from-bracket stat-icon text-warning"></i>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card stat-box indigo">
+            <span class="text-secondary small fw-bold">EXPECTED VISITORS TODAY</span>
+            <div class="stat-number text-primary">{{ expected_today }}</div>
+            <i class="fa-solid fa-calendar-day stat-icon text-primary"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Rapid Action Buttons Grid -->
+<div class="row g-3 mb-4">
+    <!-- Option A: Student & Faculty Check -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100 border-success">
+            <div class="mb-3">
+                <h5 class="fw-bold text-white mb-0">Option A: Check College ID</h5>
+                <p class="text-secondary small mb-0">Student & Faculty Active Status Check (No entry log saved)</p>
+            </div>
+            <a href="{{ url_for('guard.verify_member') }}" class="btn btn-success w-100 fw-bold py-2 shadow">
+                <i class="fa-solid fa-magnifying-glass me-1"></i> Check Student / Faculty College ID
+            </a>
+        </div>
+    </div>
+
+    <!-- Option B: Visitor Management -->
+    <div class="col-md-6">
+        <div class="glass-card p-4 h-100 border-info d-flex flex-column justify-content-between">
+            <div>
+                <div class="mb-3">
+                    <h5 class="fw-bold text-white mb-0">Option B: Visitor Management</h5>
+                    <p class="text-secondary small mb-0">QR Pass Verification, Walk-in Check-in &amp; Exit Logging</p>
+                </div>
+                <div class="d-flex gap-2 mb-3">
+                    <a href="{{ url_for('guard.verify_visitor') }}" class="btn btn-info flex-fill fw-bold py-2 shadow">
+                        <i class="fa-solid fa-qrcode me-1"></i> Scan QR / Passcode
+                    </a>
+                    <a href="{{ url_for('guard.register_visitor') }}" class="btn btn-warning flex-fill fw-bold py-2 shadow">
+                        <i class="fa-solid fa-user-plus me-1"></i> Walk-in Visitor
+                    </a>
+                </div>
+            </div>
+
+            <!-- Fast Passcode Exit Search Form -->
+            <div class="pt-3 border-top border-secondary border-opacity-25">
+                <label for="guardExitPasscodeInput" class="form-label text-white small fw-bold mb-1 d-flex align-items-center justify-content-between">
+                    <span><i class="fa-solid fa-right-from-bracket text-danger me-1"></i> SEARCH VISITOR BY PASSCODE FOR EXIT</span>
+                    <span class="badge bg-danger bg-opacity-25 text-danger border border-danger small">Exit Station</span>
+                </label>
+                <form method="GET" action="{{ url_for('guard.exit_by_passcode') }}" id="guardExitSearchForm" class="mt-1">
+                    <div class="input-group">
+                        <span class="input-group-text bg-dark border-secondary text-secondary"><i class="fa-solid fa-key"></i></span>
+                        <input type="text" name="passcode" id="guardExitPasscodeInput" class="form-control text-uppercase fw-bold" placeholder="ENTER PASSCODE (PR-XXXXXX / LOG-XXXXXX / PHONE)" required autocomplete="off">
+                        <button type="submit" class="btn btn-danger fw-bold px-3 shadow" id="guardExitSearchBtn">
+                            <i class="fa-solid fa-person-walking-arrow-right me-1"></i> Exit Visitor
+                        </button>
+                    </div>
+                    <div class="form-text text-secondary small mt-1">
+                        Enter Passcode (PR-XXXXXX), Access Log ID, or Visitor Mobile to quickly record exit.
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Minimal Shared Visitor List (All Guards) -->
+<div class="glass-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h5 class="fw-bold mb-0"><i class="fa-solid fa-clipboard-list me-2 text-primary"></i> Visitor List (All Guards)</h5>
+            <span class="small text-secondary">Shared across all guards — click any visitor row to view photos, host, pre-registration, entry &amp; exit details</span>
+        </div>
+        {% set filter_endpoint = 'guard.dashboard' %}
+        {% include 'guard/_status_filter_bar.html' %}
+    </div>
+
+    {% set visitor_logs = recent_entries %}
+    {% set detail_next = 'dashboard' %}
+    {% set empty_message = 'No visitors recorded yet.' %}
+    {% include 'guard/_visitor_list_table.html' %}
+</div>
+
+<!-- Passcode Exit Verification Modal -->
+<div class="modal fade" id="exitPasscodeModal" tabindex="-1" aria-labelledby="exitPasscodeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="exitPasscodeModalLabel" style="color: var(--uoh-navy);">
+                    <i class="fa-solid fa-door-open text-danger me-2"></i> Visitor Exit Verification
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="exitPasscodeModalBody">
+                <div class="text-center py-4 text-secondary">
+                    <div class="spinner-border text-danger mb-2" role="status"></div>
+                    <div>Searching active visitor records...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const exitForm = document.getElementById('guardExitSearchForm');
+    const exitInput = document.getElementById('guardExitPasscodeInput');
+    const exitModalEl = document.getElementById('exitPasscodeModal');
+    const exitModalBody = document.getElementById('exitPasscodeModalBody');
+
+    if (exitForm && exitModalEl && typeof bootstrap !== 'undefined') {
+        const exitModal = new bootstrap.Modal(exitModalEl);
+        exitForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const code = (exitInput.value || '').trim();
+            if (!code) return;
+
+            exitModalBody.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border text-danger mb-2" role="status"></div><div>Searching visitor by passcode: <strong>' + code + '</strong>...</div></div>';
+            exitModal.show();
+
+            fetch("{{ url_for('guard.exit_by_passcode') }}?passcode=" + encodeURIComponent(code) + "&partial=1", {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function (res) {
+                if (!res.ok) throw new Error('Search failed');
+                return res.text();
+            })
+            .then(function (html) {
+                exitModalBody.innerHTML = html;
+            })
+            .catch(function () {
+                exitModalBody.innerHTML = '<div class="alert alert-danger py-3 mb-0"><i class="fa-solid fa-triangle-exclamation me-2"></i> Error contacting server. Please check your network or try opening the full exit page.</div>';
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

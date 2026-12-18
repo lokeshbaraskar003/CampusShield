@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Blacklist Management | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-11">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fa-solid fa-ban text-danger me-2"></i> Security Blacklist Management</h3>
+                <p class="text-secondary mb-0">Manage restricted individuals. Any matching visitor at the gate triggers a loud security alert.</p>
+            </div>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard</a>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-5">
+                <div class="glass-card p-4 border-danger">
+                    <h5 class="fw-bold mb-3 text-danger"><i class="fa-solid fa-user-slash me-2"></i> Add Blacklist Record</h5>
+                    <form method="POST" action="{{ url_for('admin.blacklist') }}">
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-bold">FULL NAME *</label>
+                            <input type="text" name="name" class="form-control" placeholder="Visitor full name" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-bold">PHONE NUMBER</label>
+                            <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile number">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-bold">GOVT ID NUMBER</label>
+                            <input type="text" name="govt_id" class="form-control auto-uppercase-id" placeholder="Aadhaar / PAN / DL number">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-bold">REASON FOR BLACKLISTING *</label>
+                            <textarea name="reason" class="form-control" rows="3" placeholder="Security incident description" required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-danger w-100 fw-bold py-2 shadow"><i class="fa-solid fa-ban me-1"></i> Add to Security Blacklist</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div class="glass-card p-4">
+                    <h5 class="fw-bold mb-3">Restricted Individuals List</h5>
+                    <div class="table-responsive">
+                        <table class="table table-glass align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>NAME</th>
+                                    <th>PHONE</th>
+                                    <th>GOVT ID</th>
+                                    <th>REASON</th>
+                                    <th>STATUS</th>
+                                    <th>ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for b in blacklist %}
+                                    <tr>
+                                        <td class="fw-bold {{ 'text-danger' if b.status == 'ACTIVE' else 'text-secondary' }}">{{ b.name }}</td>
+                                        <td>{{ b.phone or 'N/A' }}</td>
+                                        <td><code>{{ b.govt_id_number or 'N/A' }}</code></td>
+                                        <td class="small">{{ b.reason }}</td>
+                                        <td>
+                                            {% if b.status == 'ACTIVE' %}
+                                                <span class="badge-status-blacklisted">BLACKLISTED</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary-subtle text-secondary border border-secondary px-2 py-1 rounded-pill fw-bold">INACTIVE</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <form method="POST" action="{{ url_for('admin.blacklist') }}" class="d-inline">
+                                                <input type="hidden" name="bl_id" value="{{ b.id }}">
+                                                {% if b.status == 'ACTIVE' %}
+                                                    <input type="hidden" name="action" value="remove">
+                                                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+                                                        <i class="fa-solid fa-ban me-1"></i> Deactivate
+                                                    </button>
+                                                {% else %}
+                                                    <input type="hidden" name="action" value="reactivate">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                                        <i class="fa-solid fa-rotate-left me-1"></i> Reactivate
+                                                    </button>
+                                                {% endif %}
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="6" class="text-center text-secondary py-4">No blacklisted records found.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

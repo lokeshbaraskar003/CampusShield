@@ -1,0 +1,14 @@
+<div class="btn-group btn-group-responsive" role="group" aria-label="Status Filter">
+    <a href="{{ url_for(filter_endpoint, status='ALL') }}"
+       class="btn btn-sm fw-semibold {{ 'btn-dark' if status_filter == 'ALL' else 'btn-outline-secondary' }}">
+        All ({{ total_count }})
+    </a>
+    <a href="{{ url_for(filter_endpoint, status='INSIDE') }}"
+       class="btn btn-sm fw-semibold {{ 'btn-success' if status_filter == 'INSIDE' else 'btn-outline-success' }}">
+        Still Inside ({{ inside_count }})
+    </a>
+    <a href="{{ url_for(filter_endpoint, status='EXITED') }}"
+       class="btn btn-sm fw-semibold {{ 'btn-secondary' if status_filter == 'EXITED' else 'btn-outline-secondary' }}">
+        Exited ({{ exited_count }})
+    </a>
+</div>

@@ -1,0 +1,907 @@
+{% extends "base.html" %}
+
+{% block title %}User Management & Approvals | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-11">
+        <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+            <div>
+                <h3 class="fw-bold mb-1" style="color: var(--uoh-navy);"><i class="fa-solid fa-users-gear me-2 text-primary"></i> User Account Management & Approvals</h3>
+                <p class="text-secondary mb-0">Review submitted student & faculty registrations, verify photos and ID proof, approve/reject accounts, or add security guards</p>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-primary btn-sm fw-bold px-3 shadow-sm" data-bs-toggle="modal" data-bs-target="#createGuardModal" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">
+                    <i class="fa-solid fa-shield-cat me-1"></i> + Add Security Guard
+                </button>
+                <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard</a>
+            </div>
+        </div>
+
+        {% if pending_count > 0 and filter_status != 'PENDING' %}
+            <div class="alert alert-warning shadow-sm d-flex justify-content-between align-items-center p-3 mb-4 rounded-3">
+                <div>
+                    <i class="fa-solid fa-bell me-2 fs-5 text-warning"></i>
+                    <strong>Pending Verification:</strong> You have <strong>{{ pending_count }} pending user registration(s)</strong> awaiting review.
+                </div>
+                <a href="{{ url_for('admin.users', status='PENDING') }}" class="btn btn-warning btn-sm fw-bold">Review Pending Requests</a>
+            </div>
+        {% endif %}
+
+        <!-- Search & Filter Bar -->
+        <div class="app-card p-3 mb-4">
+            <div class="row g-3 align-items-center">
+                <!-- Search by College ID -->
+                <div class="col-lg-5 col-md-6">
+                    <form method="GET" action="{{ url_for('admin.users') }}" id="userSearchForm">
+                        {% if filter_status %}
+                            <input type="hidden" name="status" value="{{ filter_status }}">
+                        {% endif %}
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-secondary border-end-0">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text"
+                                   name="q"
+                                   id="userSearchInput"
+                                   class="form-control border-start-0 auto-uppercase-id"
+                                   placeholder="Search user by College ID (e.g. 25MCMC27)..."
+                                   value="{{ search_query or '' }}"
+                                   aria-label="Search by College ID"
+                                   autocomplete="off">
+                            {% if search_query %}
+                                <a href="{{ url_for('admin.users', status=filter_status) if filter_status else url_for('admin.users') }}" class="btn btn-outline-secondary" title="Clear Search">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </a>
+                            {% endif %}
+                            <button type="submit" class="btn btn-primary px-3 fw-bold" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">
+                                Search
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Status Filter Tabs -->
+                <div class="col-lg-7 col-md-6 d-flex justify-content-md-end align-items-center flex-wrap gap-2">
+                    <div class="btn-group btn-group-responsive">
+                        <a href="{{ url_for('admin.users', q=search_query) if search_query else url_for('admin.users') }}" class="btn btn-outline-light btn-sm {% if not filter_status %}active{% endif %}">All Users</a>
+                        <a href="{{ url_for('admin.users', status='PENDING', q=search_query) if search_query else url_for('admin.users', status='PENDING') }}" class="btn btn-outline-warning btn-sm {% if filter_status == 'PENDING' %}active{% endif %}">Pending ({{ pending_count }})</a>
+                        <a href="{{ url_for('admin.users', status='APPROVED', q=search_query) if search_query else url_for('admin.users', status='APPROVED') }}" class="btn btn-outline-success btn-sm {% if filter_status == 'APPROVED' %}active{% endif %}">Approved</a>
+                        <a href="{{ url_for('admin.users', status='REJECTED', q=search_query) if search_query else url_for('admin.users', status='REJECTED') }}" class="btn btn-outline-danger btn-sm {% if filter_status == 'REJECTED' %}active{% endif %}">
+                            <i class="fa-solid fa-ban me-1"></i> Rejected
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="app-card p-4">
+            {% if search_query %}
+                <div class="alert alert-info py-2 px-3 mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <div>
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>
+                        Search results for College ID: <strong>"{{ search_query }}"</strong>
+                        <span class="badge bg-primary ms-2">{{ users|length }} record{{ 's' if users|length != 1 else '' }} found</span>
+                    </div>
+                    <a href="{{ url_for('admin.users', status=filter_status) if filter_status else url_for('admin.users') }}" class="btn btn-outline-info btn-sm rounded-pill">
+                        <i class="fa-solid fa-xmark me-1"></i> Clear Search
+                    </a>
+                </div>
+            {% endif %}
+            {% if filter_status == 'REJECTED' %}
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <h5 class="fw-bold mb-0 text-danger"><i class="fa-solid fa-user-xmark me-2"></i> Rejected Registration Records Repository</h5>
+                    <span class="badge-status-rejected">Stored Rejections</span>
+                </div>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>COLLEGE ID</th>
+                            <th>NAME & ROLE</th>
+                            <th>COLLEGE EMAIL / PHONE</th>
+                            <th>SUBMITTED PROOF</th>
+                            {% if filter_status == 'REJECTED' %}
+                                <th class="text-danger">REJECTION REASON</th>
+                            {% else %}
+                                <th>STATUS</th>
+                            {% endif %}
+                            <th>ADMIN ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                            {% set profile = u.student_profile or u.faculty_profile or u.guard_profile %}
+                            <tr class="admin-user-row"
+                                data-college-id="{{ u.username }}"
+                                data-user-name="{{ profile.full_name if profile else u.username }}"
+                                data-user-email="{{ u.email }}">
+                                <td {% if profile %}role="button" data-bs-toggle="modal" data-bs-target="#detailsModal{{ u.id }}" title="Click to review full registration details"{% endif %}>
+                                    <code class="fs-6 fw-bold" style="color: var(--uoh-navy);">{{ u.username }}</code>
+                                </td>
+                                <td {% if profile %}role="button" data-bs-toggle="modal" data-bs-target="#detailsModal{{ u.id }}" title="Click to review full registration details"{% endif %}>
+                                    <div class="fw-bold text-dark">{{ profile.full_name if profile else u.username }}</div>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary border border-primary me-1" style="font-size: 0.75rem;">{{ u.role_name }}</span>
+                                    {% if profile and (u.student_profile or u.faculty_profile) and profile.department %}
+                                        <span class="small text-secondary">{{ profile.department.code }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div>
+                                        <i class="fa-solid fa-envelope me-1 text-secondary"></i> {{ u.email }}
+                                        {% if u.email_verified %}
+                                            <span class="badge bg-success bg-opacity-10 text-success border border-success ms-1" style="font-size: 0.68rem;" title="Email Verified via OTP">
+                                                <i class="fa-solid fa-circle-check me-1"></i>Email Verified
+                                            </span>
+                                        {% endif %}
+                                    </div>
+                                    {% if profile and profile.phone %}
+                                        <div class="small text-secondary"><i class="fa-solid fa-phone me-1"></i> {{ profile.phone }}</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if profile %}
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            <button type="button" class="btn btn-outline-info btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#detailsModal{{ u.id }}">
+                                                <i class="fa-solid fa-circle-info me-1"></i> Details
+                                            </button>
+                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#photoModal{{ u.id }}">
+                                                <i class="fa-solid fa-camera me-1"></i> Photo
+                                            </button>
+                                            {% if profile.id_card_proof_url %}
+                                                <button type="button" class="btn btn-outline-warning btn-sm rounded-pill" data-bs-toggle="modal" data-bs-target="#idProofModal{{ u.id }}">
+                                                    <i class="fa-solid fa-id-card me-1"></i> ID Proof
+                                                </button>
+                                            {% endif %}
+                                        </div>
+                                    {% else %}
+                                        <span class="text-secondary small">N/A</span>
+                                    {% endif %}
+                                </td>
+                                {% if filter_status == 'REJECTED' %}
+                                    <td class="text-danger small fw-semibold">
+                                        <i class="fa-solid fa-circle-exclamation me-1"></i> {{ u.rejection_reason or 'Details mismatch' }}
+                                    </td>
+                                {% else %}
+                                    <td>
+                                        {% if u.approval_status == 'PENDING' %}
+                                            <span class="badge-status-pending">PENDING APPROVAL</span>
+                                        {% elif u.approval_status == 'REJECTED' %}
+                                            <span class="badge-status-rejected">REJECTED</span>
+                                        {% elif u.is_active %}
+                                            <span class="badge-status-approved">ACTIVE</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary border-opacity-25 px-3 py-1 rounded-pill">INACTIVE</span>
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                                <td>
+                                    {% if u.approval_status == 'PENDING' %}
+                                        <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline me-1">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <input type="hidden" name="action" value="approve">
+                                            <button type="submit" class="btn btn-success btn-sm rounded-pill px-3 shadow-sm">
+                                                <i class="fa-solid fa-check me-1"></i> Approve
+                                            </button>
+                                        </form>
+
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#rejectModal{{ u.id }}">
+                                            <i class="fa-solid fa-xmark me-1"></i> Reject
+                                        </button>
+                                    {% elif u.approval_status == 'REJECTED' %}
+                                        <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline me-1">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <input type="hidden" name="action" value="approve">
+                                            <button type="submit" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                                                <i class="fa-solid fa-rotate-left me-1"></i> Re-evaluate & Approve
+                                            </button>
+                                        </form>
+                                    {% elif u.id == current_user.id %}
+                                        <span class="badge bg-light text-secondary border rounded-pill px-3 py-2">Current Admin</span>
+                                    {% elif u.is_active %}
+                                        <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <input type="hidden" name="action" value="toggle_active">
+                                            <button type="submit" class="btn btn-outline-warning btn-sm rounded-pill px-3">
+                                                <i class="fa-solid fa-power-off me-1"></i> Deactivate
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline">
+                                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                                            <input type="hidden" name="action" value="toggle_active">
+                                            <button type="submit" class="btn btn-outline-success btn-sm rounded-pill px-3">
+                                                <i class="fa-solid fa-power-off me-1"></i> Activate
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-2 ms-1" data-bs-toggle="modal" data-bs-target="#editUserModal{{ u.id }}" title="Edit / Update User Details">
+                                        <i class="fa-solid fa-user-pen"></i>
+                                    </button>
+                                    {% if u.id != current_user.id %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-2 ms-1" data-bs-toggle="modal" data-bs-target="#deleteUserModal{{ u.id }}" title="Permanently Delete User Account">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center text-secondary py-4">
+                                    {% if search_query %}
+                                        <i class="fa-solid fa-magnifying-glass fs-3 d-block mb-2 text-muted"></i>
+                                        <div>No user found matching College ID <strong>"{{ search_query }}"</strong>.</div>
+                                        <div class="mt-2">
+                                            <a href="{{ url_for('admin.users', status=filter_status) if filter_status else url_for('admin.users') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                                                <i class="fa-solid fa-rotate-left me-1"></i> Clear Search Filter
+                                            </a>
+                                        </div>
+                                    {% else %}
+                                        No matching user registration records found.
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Create Security Guard Profile -->
+<div class="modal fade" id="createGuardModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-shield-cat me-2" style="color: var(--uoh-navy);"></i> Add Security Guard Account</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('admin.users') }}" enctype="multipart/form-data">
+                <div class="modal-body py-3">
+                    <input type="hidden" name="action" value="create_user">
+                    <input type="hidden" name="role_name" value="GUARD">
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">ACCOUNT ROLE</label>
+                        <div class="form-control bg-light text-dark fw-bold d-flex align-items-center">
+                            <i class="fa-solid fa-shield-cat me-2 text-warning"></i> Security Guard
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary ms-auto small">Guard Profile Only</span>
+                        </div>
+                        <div class="form-text small text-secondary">Student &amp; Faculty accounts register through the public campus portal and undergo admin review.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">GUARD BADGE ID / USERNAME *</label>
+                        <input type="text" name="username" class="form-control auto-uppercase-id" placeholder="e.g. UOH-SG-403 or guard2" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">GUARD FULL NAME</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="e.g. Rajesh Kumar">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">OFFICIAL EMAIL ADDRESS *</label>
+                        <input type="email" name="email" class="form-control" placeholder="e.g. guard2@uohyd.ac.in" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">PHONE NUMBER</label>
+                            <input type="text" name="phone" class="form-control" placeholder="e.g. 9876543210">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">ASSIGNED GATE</label>
+                            <select name="assigned_gate_id" class="form-select">
+                                <option value="">Select Gate (Optional)</option>
+                                {% for g in gates %}
+                                    <option value="{{ g.id }}">{{ g.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">
+                                <i class="fa-solid fa-camera me-1 text-primary"></i> GUARD PHOTOGRAPH
+                            </label>
+                            <input type="file" name="photo_file" class="form-control" accept="image/png, image/jpeg, image/jpg, image/webp">
+                            <div class="form-text small text-secondary">Recent passport photo (PNG/JPG)</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-secondary small fw-bold">
+                                <i class="fa-solid fa-id-card me-1 text-warning"></i> GUARD ID CARD / PROOF
+                            </label>
+                            <input type="file" name="id_card_file" class="form-control" accept="image/png, image/jpeg, image/jpg, image/webp, application/pdf">
+                            <div class="form-text small text-secondary">Official ID / Security badge</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">LOGIN PASSWORD *</label>
+                        <div class="input-group">
+                            <input type="password" name="password" class="form-control" placeholder="Assign login password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password-btn" aria-label="Show password" title="Show password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">
+                        <i class="fa-solid fa-shield-check me-1"></i> Create Guard Account
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modals for Proof Preview & Rejection -->
+{% for u in users %}
+    {% set profile = u.student_profile or u.faculty_profile or u.guard_profile %}
+    {% if profile %}
+        <!-- Full Registration Details Modal -->
+        <div class="modal fade" id="detailsModal{{ u.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content p-4">
+                    <div class="modal-header border-0 pb-2">
+                        <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-address-card me-2 text-info"></i> Full User Registration Request Details</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body text-start">
+                        <!-- Photo & ID Card Proof Side-by-Side -->
+                        <div class="row g-3 mb-3 text-center">
+                            <div class="col-md-5">
+                                <div class="p-3 bg-light rounded-3 border h-100">
+                                    <span class="text-muted small fw-bold d-block mb-2">SUBMITTED PHOTO</span>
+                                    <img src="{{ profile.photo_url }}" class="rounded-3 border shadow-sm" style="width: 130px; height: 130px; object-fit: cover;" alt="Submitted Photo">
+                                </div>
+                            </div>
+                            {% if profile.id_card_proof_url %}
+                                <div class="col-md-7">
+                                    <div class="p-3 bg-light rounded-3 border h-100">
+                                        <span class="text-muted small fw-bold d-block mb-2">SUBMITTED ID CARD / BADGE PROOF</span>
+                                        <img src="{{ profile.id_card_proof_url }}" class="img-fluid rounded-3 border border-warning shadow-sm" style="max-height: 150px;" alt="ID Proof">
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">FIRST NAME</span>
+                                    <span class="fw-bold text-dark">{{ profile.first_name }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">LAST NAME</span>
+                                    <span class="fw-bold text-dark">{{ profile.last_name or 'N/A' }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">COLLEGE / EMPLOYEE ID</span>
+                                    <span class="fw-bold text-dark">{{ u.username }} ({{ u.role_name }})</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">EMAIL ADDRESS</span>
+                                    <span class="fw-semibold text-dark">{{ u.email }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">PHONE NUMBER</span>
+                                    <span class="fw-semibold text-dark">{{ profile.phone or 'Not Provided' }}</span>
+                                </div>
+                            </div>
+
+                            {% if u.student_profile or u.faculty_profile %}
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">SCHOOL / DEPARTMENT</span>
+                                        <span class="fw-semibold text-dark">{{ profile.department.name if profile.department else 'N/A' }}{% if profile.department %} ({{ profile.department.code }}){% endif %}</span>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            {% if u.student_profile %}
+                                <div class="col-md-8">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">DEGREE PROGRAM</span>
+                                        <span class="fw-semibold text-dark">{{ u.student_profile.degree_program }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">BATCH YEAR</span>
+                                        <span class="fw-semibold text-dark">{{ u.student_profile.batch_year }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">HOSTEL / RESIDENCE</span>
+                                        <span class="fw-semibold text-dark">{{ u.student_profile.hostel.name if u.student_profile.hostel else 'Day Scholar (No Hostel)' }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">ROOM NUMBER</span>
+                                        <span class="fw-semibold text-dark">{{ u.student_profile.room_number or 'N/A' }}</span>
+                                    </div>
+                                </div>
+                            {% elif u.faculty_profile %}
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">DESIGNATION</span>
+                                        <span class="fw-semibold text-dark">{{ u.faculty_profile.designation }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">OFFICE LOCATION</span>
+                                        <span class="fw-semibold text-dark">{{ u.faculty_profile.office_location or 'Not Provided' }}</span>
+                                    </div>
+                                </div>
+                            {% elif u.guard_profile %}
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">BADGE NUMBER</span>
+                                        <span class="fw-semibold text-dark">{{ u.guard_profile.badge_number }}</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light rounded-3 border">
+                                        <span class="text-muted small fw-bold d-block">ASSIGNED GATE</span>
+                                        <span class="fw-semibold text-dark">{{ u.guard_profile.assigned_gate.name if u.guard_profile.assigned_gate else 'Unassigned' }}</span>
+                                    </div>
+                                </div>
+                            {% endif %}
+
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">APPROVAL STATUS</span>
+                                    <span class="fw-bold text-dark">{{ u.approval_status }}</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold d-block">REGISTERED AT</span>
+                                    <span class="fw-semibold text-dark">{{ u.created_at.strftime('%Y-%m-%d %H:%M') if u.created_at else 'N/A' }}</span>
+                                </div>
+                            </div>
+                            {% if u.rejection_reason %}
+                                <div class="col-12">
+                                    <div class="p-3 bg-danger bg-opacity-10 rounded-3 border border-danger">
+                                        <span class="text-danger small fw-bold d-block">REJECTION REASON</span>
+                                        <span class="fw-semibold text-danger">{{ u.rejection_reason }}</span>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        {% if u.approval_status == 'PENDING' %}
+                            <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <input type="hidden" name="action" value="approve">
+                                <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold">
+                                    <i class="fa-solid fa-check me-1"></i> Approve Request
+                                </button>
+                            </form>
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-4 fw-bold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#rejectModal{{ u.id }}">
+                                <i class="fa-solid fa-xmark me-1"></i> Reject Request
+                            </button>
+                        {% elif u.approval_status == 'REJECTED' %}
+                            <form method="POST" action="{{ url_for('admin.users') }}" class="d-inline">
+                                <input type="hidden" name="user_id" value="{{ u.id }}">
+                                <input type="hidden" name="action" value="approve">
+                                <button type="submit" class="btn btn-outline-success btn-sm rounded-pill px-4 fw-bold">
+                                    <i class="fa-solid fa-rotate-left me-1"></i> Re-evaluate & Approve
+                                </button>
+                            </form>
+                        {% endif %}
+                        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#editUserModal{{ u.id }}">
+                            <i class="fa-solid fa-user-pen me-1"></i> Edit Details
+                        </button>
+                        {% if u.id != current_user.id %}
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#deleteUserModal{{ u.id }}">
+                                <i class="fa-solid fa-trash-can me-1"></i> Delete Account
+                            </button>
+                        {% endif %}
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Photo Preview Modal -->
+        <div class="modal fade" id="photoModal{{ u.id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content text-center p-4">
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-camera me-2 text-primary"></i> Submitted Recent Photograph</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <img src="{{ profile.photo_url }}" class="rounded-3 shadow-sm mb-3 border" style="max-width: 250px; max-height: 250px; object-fit: cover;" alt="Recent Photo">
+                        <h5 class="fw-bold text-dark mb-1">{{ profile.full_name }}</h5>
+                        <p class="text-secondary small">ID: {{ u.username }} | Email: {{ u.email }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if profile.id_card_proof_url %}
+            <!-- ID Proof Preview Modal -->
+            <div class="modal fade" id="idProofModal{{ u.id }}" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content text-center p-4">
+                        <div class="modal-header border-0">
+                            <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-id-card me-2 text-warning"></i> Submitted Identification Card / Badge Proof</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <img src="{{ profile.id_card_proof_url }}" class="img-fluid rounded-3 shadow-sm mb-3 border border-warning" style="max-height: 400px;" alt="ID Proof">
+                            <div class="text-secondary small">Compare submitted ID proof with official college / security department records.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Rejection Modal -->
+    <div class="modal fade" id="rejectModal{{ u.id }}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content p-4">
+                <form method="POST" action="{{ url_for('admin.users') }}">
+                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                    <input type="hidden" name="action" value="reject">
+                    <div class="modal-header border-0">
+                        <h5 class="modal-title fw-bold text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i> Reject Registration</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-secondary small">Rejecting registration for <strong>{{ u.username }} ({{ u.email }})</strong>. Specify reason for record:</p>
+                        <div class="mb-3">
+                            <label class="form-label text-secondary small fw-semibold">REJECTION REASON</label>
+                            <textarea name="rejection_reason" class="form-control" rows="3" placeholder="e.g. College ID or Name does not match official college records">Submitted details do not match official college records.</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-4 fw-bold">Confirm Rejection</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if u.id != current_user.id %}
+        <!-- Modal: Confirm Delete User Account -->
+        <div class="modal fade" id="deleteUserModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border border-danger shadow">
+                    <div class="modal-header border-bottom border-danger border-opacity-25 bg-danger bg-opacity-10">
+                        <h5 class="modal-title fw-bold text-danger">
+                            <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirm Account Deletion
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-start p-4">
+                        <p class="mb-2 text-dark">
+                            Are you sure you want to permanently delete user account <strong class="text-danger">{{ u.username }}</strong>?
+                        </p>
+                        <div class="p-3 mb-3 bg-light rounded-3 border small">
+                            <div><strong>Role:</strong> <span class="badge bg-secondary">{{ u.role_name }}</span></div>
+                            <div><strong>Email:</strong> {{ u.email }}</div>
+                            {% if profile %}
+                                <div><strong>Name:</strong> {{ profile.full_name }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="alert alert-warning small mb-0">
+                            <i class="fa-solid fa-circle-exclamation me-1 text-danger"></i>
+                            <strong>Permanent Action:</strong> This completely removes login credentials, user profile, and active pre-registrations. Historical gate logs are preserved safely, and this College ID/Email will be freed up for re-registration if desired.
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary border-opacity-25">
+                        <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <form method="POST" action="{{ url_for('admin.users') }}">
+                            <input type="hidden" name="user_id" value="{{ u.id }}">
+                            <input type="hidden" name="action" value="delete_user">
+                            <button type="submit" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold">
+                                <i class="fa-solid fa-trash-can me-1"></i> Permanently Delete
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Modal: Edit / Update User Account & Profile -->
+    <div class="modal fade" id="editUserModal{{ u.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content shadow border-0">
+                <form method="POST" action="{{ url_for('admin.users') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                    <input type="hidden" name="action" value="update_user">
+                    
+                    <div class="modal-header border-bottom bg-light">
+                        <div>
+                            <h5 class="modal-title fw-bold text-dark mb-0">
+                                <i class="fa-solid fa-user-pen me-2 text-primary"></i> Edit User: {{ u.username }}
+                            </h5>
+                            <span class="text-secondary small">
+                                Role: <span class="badge bg-secondary">{{ u.role_name }}</span> | Registered: {{ u.created_at.strftime('%d %b %Y') if u.created_at else 'N/A' }}
+                            </span>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+
+                    <div class="modal-body p-4 text-start">
+                        {% set modal_profile = u.student_profile or u.faculty_profile or u.guard_profile %}
+                        
+                        <!-- Section 1: Account Credentials -->
+                        <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                            <i class="fa-solid fa-id-badge me-1"></i> Account Credentials & Identity
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">
+                                    {% if u.role_name == 'STUDENT' %}COLLEGE ID NUMBER / USERNAME *{% elif u.role_name == 'FACULTY' %}EMPLOYEE ID / USERNAME *{% elif u.role_name == 'GUARD' %}BADGE NUMBER / USERNAME *{% else %}USERNAME *{% endif %}
+                                </label>
+                                <input type="text" name="username" class="form-control text-uppercase fw-semibold" value="{{ u.username }}" required>
+                                <div class="form-text small text-muted">Primary identifier used for system login.</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">EMAIL ADDRESS *</label>
+                                <input type="email" name="email" class="form-control" value="{{ u.email }}" required>
+                                <div class="form-text small text-muted">Used for login & notification emails.</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2: Personal & Contact Information -->
+                        <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                            <i class="fa-solid fa-address-book me-1"></i> Personal & Contact Information
+                        </h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">FIRST NAME *</label>
+                                <input type="text" name="first_name" class="form-control" value="{{ modal_profile.first_name if modal_profile else u.username }}" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">LAST NAME</label>
+                                <input type="text" name="last_name" class="form-control" value="{{ modal_profile.last_name if modal_profile else '' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">PHONE NUMBER (10 DIGITS) *</label>
+                                <input type="tel" name="phone" class="form-control" value="{{ modal_profile.phone if modal_profile else '' }}" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit number" required>
+                                <div class="form-text small text-muted">Strictly 10 digits (0-9).</div>
+                            </div>
+                        </div>
+
+                        <!-- Section 2.5: Official Identification Photograph & ID Proof (Admin Controlled) -->
+                        <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                            <i class="fa-solid fa-camera me-1"></i> Official Photograph & ID Card Proof (Admin Controlled)
+                        </h6>
+                        <div class="row g-3 mb-3 align-items-center">
+                            <div class="col-auto">
+                                <img src="{{ modal_profile.photo_url if modal_profile and modal_profile.photo_url else 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400' }}" class="rounded-3 border shadow-sm" style="width: 75px; height: 75px; object-fit: cover;" alt="Current Photo">
+                            </div>
+                            <div class="col">
+                                <label class="form-label text-secondary small fw-semibold">REPLACE USER PHOTOGRAPH (FILE UPLOAD)</label>
+                                <input type="file" name="new_photo_file" class="form-control" accept="image/*">
+                                <div class="form-text small text-muted">Upload replacement photo (JPG, PNG, WEBP). Users cannot edit their photo; only administrators have permission.</div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-12">
+                                <label class="form-label text-secondary small fw-semibold">
+                                    <i class="fa-solid fa-id-card me-1 text-warning"></i> UPDATE OFFICIAL ID CARD / PROOF DOCUMENT
+                                </label>
+                                <input type="file" name="new_id_card_file" class="form-control" accept="image/*, application/pdf">
+                                {% if modal_profile and modal_profile.id_card_proof_url %}
+                                    <div class="form-text small text-muted">
+                                        Current proof: <a href="{{ modal_profile.id_card_proof_url }}" target="_blank" class="text-primary fw-semibold"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i>View Current Document</a>
+                                    </div>
+                                {% else %}
+                                    <div class="form-text small text-muted">Upload scanned college ID card, Aadhaar card, or Security guard badge proof document.</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Section 3: Role-Specific Academic / Campus Profile Details -->
+                        {% if u.student_profile %}
+                            <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                                <i class="fa-solid fa-graduation-cap me-1"></i> Student Academic & Hostel Details
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary small fw-semibold">ACADEMIC DEPARTMENT</label>
+                                    <select name="department_id" class="form-select">
+                                        <option value="">-- Select Department --</option>
+                                        {% for d in departments %}
+                                            <option value="{{ d.id }}" {% if u.student_profile.department_id == d.id %}selected{% endif %}>
+                                                {{ d.name }} ({{ d.code }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary small fw-semibold">DEGREE PROGRAM</label>
+                                    <input type="text" name="degree_program" class="form-control" value="{{ u.student_profile.degree_program or '' }}" placeholder="e.g. Master of Computer Applications (MCA)">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small fw-semibold">BATCH YEAR</label>
+                                    <input type="number" name="batch_year" class="form-control" value="{{ u.student_profile.batch_year or 2026 }}" min="2000" max="2035">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small fw-semibold">HOSTEL / RESIDENCE</label>
+                                    <select name="hostel_id" class="form-select">
+                                        <option value="">Day Scholar (No Hostel)</option>
+                                        {% for h in hostels %}
+                                            <option value="{{ h.id }}" {% if u.student_profile.hostel_id == h.id %}selected{% endif %}>
+                                                {{ h.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label text-secondary small fw-semibold">ROOM NUMBER</label>
+                                    <input type="text" name="room_number" class="form-control" value="{{ u.student_profile.room_number or '' }}" placeholder="e.g. 302">
+                                </div>
+                            </div>
+                        {% elif u.faculty_profile %}
+                            <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                                <i class="fa-solid fa-chalkboard-user me-1"></i> Faculty & Staff Profile Details
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary small fw-semibold">DEPARTMENT</label>
+                                    <select name="department_id" class="form-select">
+                                        <option value="">-- Select Department --</option>
+                                        {% for d in departments %}
+                                            <option value="{{ d.id }}" {% if u.faculty_profile.department_id == d.id %}selected{% endif %}>
+                                                {{ d.name }} ({{ d.code }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label text-secondary small fw-semibold">DESIGNATION</label>
+                                    <input type="text" name="designation" class="form-control" value="{{ u.faculty_profile.designation or 'Faculty' }}" placeholder="e.g. Professor, Assistant Professor">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label text-secondary small fw-semibold">OFFICE LOCATION</label>
+                                    <input type="text" name="office_location" class="form-control" value="{{ u.faculty_profile.office_location or '' }}" placeholder="e.g. Room 204, SCIS Building">
+                                </div>
+                            </div>
+                        {% elif u.guard_profile %}
+                            <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                                <i class="fa-solid fa-shield-halved me-1"></i> Security Guard Station Details
+                            </h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-12">
+                                    <label class="form-label text-secondary small fw-semibold">ASSIGNED CAMPUS GATE</label>
+                                    <select name="assigned_gate_id" class="form-select">
+                                        <option value="">None / Floating Guard</option>
+                                        {% for g in gates %}
+                                            <option value="{{ g.id }}" {% if u.guard_profile.assigned_gate_id == g.id %}selected{% endif %}>
+                                                {{ g.name }} (Gate #{{ g.gate_number }})
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <!-- Section 4: Security, Role & Status Administration -->
+                        <h6 class="fw-bold text-uppercase small text-primary mb-3">
+                            <i class="fa-solid fa-sliders me-1"></i> Status, Role & Password Controls
+                        </h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">SYSTEM ROLE</label>
+                                {% if u.id == current_user.id %}
+                                    <input type="text" class="form-control" value="{{ u.role_name }}" disabled>
+                                    <input type="hidden" name="role_id" value="{{ u.role_id }}">
+                                    <div class="form-text small text-muted">Cannot demote own active Admin role.</div>
+                                {% else %}
+                                    <select name="role_id" class="form-select">
+                                        {% for r in roles %}
+                                            <option value="{{ r.id }}" {% if u.role_id == r.id %}selected{% endif %}>
+                                                {{ r.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">APPROVAL STATUS</label>
+                                <select name="approval_status" class="form-select">
+                                    <option value="APPROVED" {% if u.approval_status == 'APPROVED' %}selected{% endif %}>APPROVED</option>
+                                    <option value="PENDING" {% if u.approval_status == 'PENDING' %}selected{% endif %}>PENDING</option>
+                                    <option value="REJECTED" {% if u.approval_status == 'REJECTED' %}selected{% endif %}>REJECTED</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">ACCOUNT ACTIVE STATE</label>
+                                {% if u.id == current_user.id %}
+                                    <input type="text" class="form-control" value="Active (Protected)" disabled>
+                                    <input type="hidden" name="is_active" value="1">
+                                    <div class="form-text small text-muted">Cannot deactivate own account.</div>
+                                {% else %}
+                                    <select name="is_active" class="form-select">
+                                        <option value="1" {% if u.is_active %}selected{% endif %}>Enabled / Active</option>
+                                        <option value="0" {% if not u.is_active %}selected{% endif %}>Disabled / Deactivated</option>
+                                    </select>
+                                {% endif %}
+                            </div>
+                            <div class="col-12 mt-3">
+                                <label class="form-label text-secondary small fw-semibold">
+                                    <i class="fa-solid fa-key me-1 text-warning"></i> RESET PASSWORD (OPTIONAL)
+                                </label>
+                                <input type="password" name="new_password" class="form-control" placeholder="Leave empty to keep existing password unchanged" autocomplete="new-password">
+                                <div class="form-text small text-muted">Enter a new password only if this user requested a password reset.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="modal-footer border-top bg-light">
+                        <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold">
+                            <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('userSearchInput');
+    const tableRows = document.querySelectorAll('tbody tr.admin-user-row');
+    if (searchInput && tableRows.length > 0) {
+        searchInput.addEventListener('input', function() {
+            const query = this.value.trim().toUpperCase();
+            tableRows.forEach(function(row) {
+                const collegeId = (row.getAttribute('data-college-id') || '').toUpperCase();
+                const userName = (row.getAttribute('data-user-name') || '').toUpperCase();
+                const userEmail = (row.getAttribute('data-user-email') || '').toUpperCase();
+                if (!query || collegeId.includes(query) || userName.includes(query) || userEmail.includes(query)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        });
+    }
+});
+</script>
+{% if review_id %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('detailsModal{{ review_id }}');
+    if (modalEl && typeof bootstrap !== 'undefined') {
+        const modal = new bootstrap.Modal(modalEl);
+        modal.show();
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

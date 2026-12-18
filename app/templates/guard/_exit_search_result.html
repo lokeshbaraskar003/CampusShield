@@ -1,0 +1,136 @@
+{% if search_status == 'INSIDE' and log %}
+    <div class="alert alert-success d-flex align-items-center p-3 mb-3 rounded-3" role="alert">
+        <i class="fa-solid fa-circle-check fs-3 me-3 text-success"></i>
+        <div>
+            <h6 class="fw-bold mb-0 text-success">ACTIVE VISITOR FOUND — READY FOR EXIT</h6>
+            <div class="small text-secondary">Visitor is currently inside campus. Verify identity and record exit below.</div>
+        </div>
+    </div>
+
+    <!-- Visitor Summary Card -->
+    <div class="card border-0 bg-light p-3 mb-3">
+        <div class="row align-items-center g-3">
+            {% set person_photo = (log.visitor.photo_url if log.visitor and log.visitor.photo_url else (log.pre_registration.photo_url if log.pre_registration and log.pre_registration.photo_url else None)) %}
+            {% if person_photo %}
+            <div class="col-md-3 text-center">
+                <a href="{{ person_photo }}" target="_blank">
+                    <img src="{{ person_photo }}" class="rounded-3 border shadow-sm" style="width: 110px; height: 110px; object-fit: cover;" alt="Visitor Photo">
+                </a>
+            </div>
+            {% endif %}
+            <div class="col">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h5 class="fw-bold text-dark mb-0">{{ log.visitor.full_name if log.visitor else log.person_display_name }}</h5>
+                    <span class="badge bg-success-subtle text-success border border-success px-2 py-1 fw-semibold">
+                        <i class="fa-solid fa-circle me-1 small"></i> Active Inside
+                    </span>
+                    <span class="badge bg-secondary font-monospace">{{ log.access_id_code }}</span>
+                </div>
+                <div class="text-secondary small mb-2">
+                    <i class="fa-solid fa-phone me-1 text-primary"></i> <strong>{{ log.visitor.phone if log.visitor else '—' }}</strong>
+                    {% if log.is_pre_registered and log.pre_registration %}
+                        | <i class="fa-solid fa-ticket me-1 text-info"></i> Passcode: <strong class="font-monospace text-primary">{{ log.pre_registration.reference_code }}</strong>
+                    {% else %}
+                        | <span class="badge bg-warning-subtle text-dark border">Walk-in</span>
+                    {% endif %}
+                </div>
+                <div class="row g-2 text-dark small">
+                    <div class="col-sm-6">
+                        <span class="text-secondary">Entry Gate:</span> <strong>{{ log.entry_gate.name if log.entry_gate else 'North Gate' }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-secondary">Entry Time:</span> <strong>{{ log.entry_time.strftime('%I:%M %p') }}</strong> ({{ elapsed_minutes }} min elapsed)
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-secondary">Govt ID:</span> <strong>{{ log.visitor.govt_id_type }}: {{ log.visitor.govt_id_number or '—' if log.visitor else '—' }}</strong>
+                    </div>
+                    <div class="col-sm-6">
+                        <span class="text-secondary">Vehicle:</span> <strong>{{ log.visitor.vehicle_number or 'Pedestrian' if log.visitor else '—' }}</strong>
+                    </div>
+                    <div class="col-12">
+                        <span class="text-secondary">Host / Purpose:</span>
+                        {% set host_info = log.host_display %}
+                        {% if host_info %}
+                            <strong>{{ host_info.name }}</strong> ({{ host_info.role }}) — {{ log.notes or 'Campus Visit' }}
+                        {% else %}
+                            <strong>Main Campus</strong> — {{ log.notes or 'Campus Visit' }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Exit Form -->
+    <form method="POST" action="{{ url_for('guard.process_exit', log_id=log.id) }}">
+        <input type="hidden" name="next" value="{{ next_target or 'dashboard' }}">
+        <div class="p-3 bg-white border border-2 border-danger rounded-3 shadow-sm">
+            <h6 class="fw-bold text-danger mb-2">
+                <i class="fa-solid fa-right-from-bracket me-1"></i> Record Visitor Exit
+            </h6>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-7">
+                    <label class="form-label small fw-bold text-secondary mb-1">SELECT EXIT GATE</label>
+                    <select name="exit_gate_id" class="form-select form-select-lg fw-bold border-secondary">
+                        {% for g in gates %}
+                            <option value="{{ g.id }}" {{ 'selected' if g.id == current_gate_id else '' }}>{{ g.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-5">
+                    <button type="submit" class="btn btn-danger btn-lg w-100 fw-bold shadow">
+                        <i class="fa-solid fa-door-open me-2"></i> Confirm Exit Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+
+{% elif search_status == 'EXITED' and log %}
+    <div class="alert alert-secondary d-flex align-items-center p-3 mb-3 rounded-3" role="alert">
+        <i class="fa-solid fa-circle-check fs-3 me-3 text-secondary"></i>
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">VISITOR HAS ALREADY EXITED</h6>
+            <div class="small text-secondary">
+                This visitor has already exited campus and is no longer active inside.
+            </div>
+        </div>
+    </div>
+    <div class="card border-0 bg-light p-3">
+        <h5 class="fw-bold text-dark mb-1">{{ log.visitor.full_name if log.visitor else log.person_display_name }}</h5>
+        <div class="text-secondary small mb-3">Access Log: <code class="fw-bold">{{ log.access_id_code }}</code></div>
+        <div class="row g-2 small">
+            <div class="col-sm-6"><span class="text-secondary">Entry Gate &amp; Time:</span> <strong>{{ log.entry_gate.name if log.entry_gate else 'North Gate' }}</strong> at {{ log.entry_time.strftime('%b %d, %I:%M %p') }}</div>
+            <div class="col-sm-6"><span class="text-secondary">Exit Gate &amp; Time:</span> <strong class="text-danger">{{ log.exit_gate.name if log.exit_gate else 'North Gate' }}</strong> at {{ log.exit_time.strftime('%b %d, %I:%M %p') if log.exit_time else '—' }}</div>
+            <div class="col-sm-6"><span class="text-secondary">Total Stay Duration:</span> <strong class="text-primary">{{ log.duration_minutes }} minutes</strong></div>
+            <div class="col-sm-6"><span class="text-secondary">Exit Recorded By:</span> <strong>{{ log.exit_guard.full_name if log.exit_guard else 'Security Desk' }}</strong></div>
+        </div>
+    </div>
+
+{% elif search_status == 'NOT_CHECKED_IN' and pre_reg %}
+    <div class="alert alert-warning d-flex align-items-center p-3 mb-3 rounded-3" role="alert">
+        <i class="fa-solid fa-triangle-exclamation fs-3 me-3 text-warning"></i>
+        <div>
+            <h6 class="fw-bold mb-0 text-dark">VISITOR HAS NOT CHECKED IN YET</h6>
+            <div class="small text-secondary">
+                Visitor <strong>{{ pre_reg.visitor_name }}</strong> (Passcode: <code>{{ pre_reg.reference_code }}</code>) is pre-registered but has not entered campus yet. Entry must be logged before exit.
+            </div>
+        </div>
+    </div>
+    <div class="text-center py-2">
+        <a href="{{ url_for('guard.verify_visitor', search=pre_reg.reference_code) }}" class="btn btn-primary fw-bold">
+            <i class="fa-solid fa-qrcode me-1"></i> Go to Check-In (Allow Entry)
+        </a>
+    </div>
+
+{% elif query_str %}
+    <div class="alert alert-danger d-flex align-items-center p-3 mb-0 rounded-3" role="alert">
+        <i class="fa-solid fa-circle-xmark fs-3 me-3 text-danger"></i>
+        <div>
+            <h6 class="fw-bold mb-0 text-danger">NO VISITOR RECORD FOUND</h6>
+            <div class="small text-secondary">
+                No active or past visitor record was found matching passcode or search term: "<strong>{{ query_str }}</strong>". Please verify the code and try again.
+            </div>
+        </div>
+    </div>
+{% endif %}

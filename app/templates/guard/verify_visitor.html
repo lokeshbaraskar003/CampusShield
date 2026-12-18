@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+
+{% block title %}Visitor Verification & QR Scanner | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-10">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-4">
+            <div>
+                <h3 class="fw-bold mb-1" style="color: var(--uoh-navy);"><i class="fa-solid fa-qrcode text-primary me-2"></i> Visitor QR Scan & Passcode Verification</h3>
+                <p class="text-secondary mb-0">Scan visitor QR Code pass using Camera OR enter Passcode (PR-XXXXXX) / Mobile / Vehicle No.</p>
+            </div>
+            <a href="{{ url_for('guard.dashboard') }}" class="btn btn-outline-secondary btn-sm text-nowrap"><i class="fa-solid fa-arrow-left me-1"></i> Guard Dashboard</a>
+        </div>
+
+        <!-- Camera & Passcode Verification Card -->
+        <div class="app-card p-4 mb-4">
+            <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+                <label class="form-label text-secondary small fw-bold mb-0">VERIFY VISITOR PASSCODE OR SCAN QR CODE</label>
+                <button type="button" id="toggle-camera-btn" class="btn btn-primary btn-sm fw-bold rounded-pill px-3 shadow-sm" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">
+                    <i class="fa-solid fa-camera me-1"></i> Open Camera Scanner
+                </button>
+            </div>
+
+            <!-- HTML5 QR Camera Container -->
+            <div id="qr-camera-wrapper" class="p-3 bg-light rounded-3 mb-3 text-center border border-2 border-primary" style="display: none;">
+                <h6 class="fw-bold mb-2" style="color: var(--uoh-navy);"><i class="fa-solid fa-camera me-2"></i> Camera Live Stream Active</h6>
+                <p class="text-secondary small mb-3">Position visitor's QR code pass in front of camera</p>
+                <div id="qr-reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div>
+                <button type="button" id="close-camera-btn" class="btn btn-outline-secondary btn-sm mt-3 rounded-pill px-4">
+                    <i class="fa-solid fa-stop me-1"></i> Close Camera
+                </button>
+            </div>
+
+            <!-- Manual Search / Passcode Input Form -->
+            <form method="GET" action="{{ url_for('guard.verify_visitor') }}" id="verification-form">
+                <div class="input-group input-group-lg input-group-mobile-stack">
+                    <span class="input-group-text d-none d-sm-flex"><i class="fa-solid fa-key"></i></span>
+                    <input type="text" name="search" id="search-input" class="form-control auto-uppercase-id text-uppercase fw-bold" placeholder="ENTER PASSCODE (e.g. PR-849201) OR MOBILE / VEHICLE NO" value="{{ query_str or '' }}" autofocus required>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold shadow-sm" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);"><i class="fa-solid fa-circle-check me-1"></i> VERIFY PASSCODE</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Prominent Warning Banners -->
+        {% if warnings %}
+            {% for w in warnings %}
+                <div class="alert alert-danger shadow-sm d-flex align-items-center p-3 mb-4 rounded-3" role="alert">
+                    <i class="fa-solid fa-triangle-exclamation fs-3 me-3 text-danger"></i>
+                    <div>
+                        <h6 class="fw-bold mb-0 text-danger">{{ w }}</h6>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- Verification Results Card -->
+        {% if pre_reg or visitor %}
+            {% set v_name = pre_reg.visitor_name if pre_reg else visitor.full_name %}
+            {% set v_phone = pre_reg.visitor_phone if pre_reg else visitor.phone %}
+            {% set v_id_type = pre_reg.govt_id_type if pre_reg else (visitor.govt_id_type if visitor else None) %}
+            {% set v_id_num = pre_reg.govt_id_number if pre_reg else (visitor.govt_id_number if visitor else None) %}
+            {% set has_valid_id = (v_id_num and v_id_num.strip() not in ['', '—', 'N/A', 'None', 'NONE']) %}
+            {% set v_veh = pre_reg.vehicle_number if pre_reg else (visitor.vehicle_number if visitor else None) %}
+            {% set v_photo = pre_reg.photo_url if pre_reg else (visitor.photo_url or '/static/images/avatars/default_student.png') %}
+
+            <div class="app-card p-4 p-md-5">
+                <div class="row align-items-center">
+                    <!-- Photo & QR Code Badge -->
+                    <div class="col-md-4 text-center mb-4 mb-md-0 border-end pe-md-4">
+                        {% if v_photo %}
+                            <img src="{{ v_photo }}" class="member-photo-frame mb-2" style="width: 180px; height: 180px; object-fit: cover;" alt="Visitor Photo">
+                            <span class="badge bg-light text-secondary border d-inline-block mb-3">Visitor Photo</span>
+                        {% endif %}
+                        {% if visitor and visitor.vehicle_photo_url %}
+                            <div class="mt-2 mb-2">
+                                <img src="{{ visitor.vehicle_photo_url }}" class="rounded-3 border shadow-sm d-block mx-auto mb-1" style="width: 180px; height: 120px; object-fit: cover;" alt="Vehicle Photo">
+                                <span class="badge bg-info bg-opacity-10 text-info border border-info"><i class="fa-solid fa-car me-1"></i> Vehicle Photo</span>
+                            </div>
+                        {% endif %}
+                        {% if visitor and visitor.extra_photo_list %}
+                            <div class="mt-2 mb-3">
+                                <span class="text-muted small fw-bold d-block mb-1">Additional Photos ({{ visitor.extra_photo_list|length }})</span>
+                                <div class="d-flex flex-wrap justify-content-center gap-2">
+                                    {% for ex_url in visitor.extra_photo_list %}
+                                        <a href="{{ ex_url }}" target="_blank" title="Open full photo">
+                                            <img src="{{ ex_url }}" class="rounded border shadow-sm" style="width: 56px; height: 56px; object-fit: cover;" alt="Additional Visitor Photo">
+                                        </a>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if pre_reg %}
+                            <div class="p-2 bg-white d-inline-block rounded-3 border shadow-sm mb-2">
+                                <img src="{{ pre_reg.get_qr_base64() }}" alt="QR Code" style="width: 140px; height: 140px;">
+                            </div>
+                            <div class="badge bg-light border border-secondary text-dark font-monospace fs-6 px-3 py-2 fw-bold d-block mx-auto" style="max-width: 220px;">
+                                PASSCODE: {{ pre_reg.reference_code }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Visitor Details -->
+                    <div class="col-md-8 ps-md-4">
+                        <div class="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
+                            <div>
+                                <span class="badge bg-primary bg-opacity-10 text-primary border border-primary mb-1 fw-bold">{{ pre_reg.category.name if pre_reg and pre_reg.category else 'General Visitor' }}</span>
+                                <h2 class="fw-bold mb-0 text-dark">{{ v_name }}</h2>
+                                <span class="text-secondary fw-semibold"><i class="fa-solid fa-phone me-1 text-primary"></i> {{ v_phone }}</span>
+                            </div>
+                            {% if bl_match %}
+                                <span class="badge-status-blacklisted"><i class="fa-solid fa-ban me-1"></i> BLACKLISTED</span>
+                            {% elif pre_reg and pre_reg.status in ['CANCELLED', 'EXPIRED', 'REJECTED'] %}
+                                <span class="badge-status-rejected fs-6 px-3 py-2"><i class="fa-solid fa-calendar-xmark me-1"></i> {{ pre_reg.status }}</span>
+                            {% elif pre_reg and pre_reg.status == 'CHECKED_IN' %}
+                                <span class="badge-status-inside"><i class="fa-solid fa-circle-check me-1"></i> ALREADY INSIDE</span>
+                            {% else %}
+                                <span class="badge-status-approved fs-6 px-3 py-2"><i class="fa-solid fa-circle-check me-1"></i> CLEARED FOR ENTRY</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 border h-100">
+                                    <span class="text-muted small fw-bold text-uppercase d-block mb-1">
+                                        <i class="fa-solid fa-id-card me-1 text-primary"></i> VALID ID (GOVT / PHOTO ID)
+                                    </span>
+                                    {% if has_valid_id %}
+                                        <span class="fs-6 fw-bold text-dark">{{ v_id_type or 'Valid ID' }}: <code>{{ v_id_num.strip() }}</code></span>
+                                    {% else %}
+                                        <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary fs-6 py-1 px-2 fw-semibold">
+                                            <i class="fa-solid fa-circle-exclamation me-1 text-warning"></i> Person not added or none
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-3 bg-light rounded-3 border h-100">
+                                    <span class="text-muted small fw-bold text-uppercase d-block mb-1">
+                                        <i class="fa-solid fa-car me-1 text-primary"></i> VEHICLE NUMBER
+                                    </span>
+                                    {% if v_veh and v_veh.strip() not in ['', '—', 'N/A', 'None'] %}
+                                        <span class="fs-6 fw-bold text-dark"><i class="fa-solid fa-car me-1 text-primary"></i> {{ v_veh.strip() }}</span>
+                                        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary ms-1">Vehicle Entry</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary fs-6 py-1 px-2 fw-semibold">
+                                            <i class="fa-solid fa-person-walking me-1"></i> No Vehicle / Pedestrian
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold text-uppercase d-block mb-1">PURPOSE OF VISIT</span>
+                                    <span class="fs-6 fw-bold text-dark">{{ pre_reg.purpose if pre_reg else 'Campus Visit' }}</span>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="p-3 bg-light rounded-3 border">
+                                    <span class="text-muted small fw-bold text-uppercase d-block mb-1">HOST MEMBER / DESTINATION</span>
+                                    <span class="fs-6 fw-bold" style="color: var(--uoh-navy);">{{ pre_reg.host_user.username if pre_reg and pre_reg.host_user else 'Main Campus' }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Entry Approval Buttons / Exit Recording -->
+                        {% if pre_reg and pre_reg.status not in ['CHECKED_IN', 'CANCELLED', 'EXPIRED', 'REJECTED'] and not bl_match %}
+                            <form method="POST" action="{{ url_for('guard.checkin_prereg', pre_id=pre_reg.id) }}" onsubmit="this.querySelector('button[type=submit]').disabled=true;">
+                                <input type="hidden" name="gate_id" value="{{ current_gate_id }}">
+                                <button type="submit" class="btn btn-success btn-guard-large w-100 py-3 shadow-sm fs-5 fw-bold" style="background-color: var(--accent-emerald); border-color: var(--accent-emerald);">
+                                    <i class="fa-solid fa-circle-check me-2"></i> VERIFY & ALLOW ENTRY (LOG TIMESTAMP)
+                                </button>
+                            </form>
+                        {% elif active_log %}
+                            <div class="card border border-2 border-danger p-3 bg-white shadow-sm">
+                                <h5 class="fw-bold text-danger mb-1">
+                                    <i class="fa-solid fa-right-from-bracket me-2"></i> Record Visitor Exit Now
+                                </h5>
+                                <p class="text-secondary small mb-3">
+                                    Visitor is currently inside campus (Access Log: <code class="fw-bold">{{ active_log.access_id_code }}</code>). Select exit gate to record departure.
+                                </p>
+                                <form method="POST" action="{{ url_for('guard.process_exit', log_id=active_log.id) }}">
+                                    <input type="hidden" name="next" value="dashboard">
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-md-7">
+                                            <label class="form-label small fw-bold text-secondary mb-1">EXIT GATE</label>
+                                            <select name="exit_gate_id" class="form-select form-select-lg fw-bold">
+                                                {% for g in gates %}
+                                                    <option value="{{ g.id }}" {{ 'selected' if g.id == current_gate_id else '' }}>{{ g.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                        <div class="col-md-5">
+                                            <label class="form-label small fw-bold text-secondary mb-1">&nbsp;</label>
+                                            <button type="submit" class="btn btn-danger btn-guard-large w-100 py-3 shadow fs-5 fw-bold">
+                                                <i class="fa-solid fa-door-open me-2"></i> Confirm Exit
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                        {% elif pre_reg and pre_reg.status in ['CANCELLED', 'EXPIRED', 'REJECTED'] %}
+                            <div class="alert alert-danger mb-0 text-center fw-bold fs-5">
+                                <i class="fa-solid fa-calendar-xmark me-2"></i> PASS {{ pre_reg.status }} — ENTRY NOT ALLOWED
+                            </div>
+                        {% elif bl_match %}
+                            <div class="alert alert-danger mb-0 text-center fw-bold fs-5">
+                                <i class="fa-solid fa-ban me-2"></i> ENTRY BLOCKED BY SECURITY POLICY
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% elif query_str %}
+            <div class="app-card p-5 text-center text-secondary">
+                <i class="fa-solid fa-circle-question fs-1 text-warning mb-3"></i>
+                <h5 class="text-dark">No visitor record found for Passcode / Search: "<strong>{{ query_str }}</strong>"</h5>
+                <p>Verify QR code / Reference number or register visitor as a walk-in guest.</p>
+                <a href="{{ url_for('guard.register_visitor') }}" class="btn btn-warning fw-bold mt-2"><i class="fa-solid fa-user-plus me-1"></i> Register Walk-in Visitor</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const cameraWrapper = document.getElementById('qr-camera-wrapper');
+    const toggleBtn = document.getElementById('toggle-camera-btn');
+    const closeBtn = document.getElementById('close-camera-btn');
+    let html5QrCode = null;
+
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            if (cameraWrapper.style.display === 'none') {
+                cameraWrapper.style.display = 'block';
+                startScanner();
+            } else {
+                stopScanner();
+                cameraWrapper.style.display = 'none';
+            }
+        });
+    }
+
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            stopScanner();
+            cameraWrapper.style.display = 'none';
+        });
+    }
+
+    function startScanner() {
+        if (!html5QrCode) {
+            html5QrCode = new Html5Qrcode("qr-reader");
+        }
+        html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            onScanSuccess,
+            onScanError
+        ).catch(err => {
+            console.error("Camera access failed", err);
+            alert("Camera access failed or permission denied: " + err);
+        });
+    }
+
+    function stopScanner() {
+        if (html5QrCode && html5QrCode.isScanning) {
+            html5QrCode.stop().then(() => {
+                console.log("Scanner stopped.");
+            }).catch(err => console.error(err));
+        }
+    }
+
+    function onScanSuccess(decodedText, decodedResult) {
+        console.log("QR Decoded:", decodedText);
+        let code = decodedText;
+        if (code.includes("CAMPUSSHIELD:QR:")) {
+            code = code.replace("CAMPUSSHIELD:QR:", "").trim();
+        }
+        document.getElementById('search-input').value = code;
+        stopScanner();
+        document.getElementById('verification-form').submit();
+    }
+
+    function onScanError(errorMessage) {
+        // Silent QR scanning loop
+    }
+});
+</script>
+{% endblock %}

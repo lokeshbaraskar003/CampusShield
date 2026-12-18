@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Email OTP | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-md-7 col-lg-5">
+        <div class="app-card p-4 p-md-5 shadow-sm">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-3" style="width: 68px; height: 68px; background: rgba(0, 33, 71, 0.08);">
+                    <i class="fa-solid fa-envelope-circle-check fs-2" style="color: var(--uoh-navy);"></i>
+                </div>
+                <span class="badge bg-primary bg-opacity-10 border border-primary fw-bold d-block mx-auto mb-2" style="width: fit-content; color: var(--uoh-navy) !important; border-color: var(--uoh-navy) !important;">
+                    STEP 2 OF 2 — EMAIL VERIFICATION
+                </span>
+                <h4 class="fw-bold mb-1" style="color: var(--uoh-navy);">Verify Your Email Address</h4>
+                <p class="text-secondary small mb-0">
+                    We sent a 6-digit verification OTP to <strong class="text-dark">{{ masked_email }}</strong> for account <code class="text-primary fw-bold">{{ user.username }}</code>.
+                </p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.verify_registration_otp') }}" id="verifyOtpForm">
+                <div class="mb-4">
+                    <label class="form-label text-secondary small fw-bold text-uppercase">ENTER 6-DIGIT EMAIL OTP *</label>
+                    <input type="text"
+                           name="otp_code"
+                           id="otp_code_input"
+                           class="form-control form-control-lg text-center fw-bold font-monospace"
+                           style="letter-spacing: 0.45em; font-size: 1.5rem;"
+                           placeholder="000000"
+                           inputmode="numeric"
+                           pattern="[0-9]{6}"
+                           minlength="6"
+                           maxlength="6"
+                           autocomplete="one-time-code"
+                           required
+                           autofocus>
+                    <div class="form-text text-secondary small mt-2">
+                        <i class="fa-solid fa-clock me-1 text-primary"></i> OTP expires in 10 minutes. Once verified, your registration will be forwarded to the Admin for approval.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-success w-100 py-2.5 fw-bold rounded-2 shadow-sm fs-6 mb-3">
+                    <i class="fa-solid fa-circle-check me-2"></i> Verify OTP &amp; Forward to Admin
+                </button>
+            </form>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top flex-wrap gap-2">
+                <form method="POST" action="{{ url_for('auth.resend_registration_otp') }}" class="d-inline">
+                    <button type="submit" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa-solid fa-rotate-right me-1"></i> Resend OTP
+                    </button>
+                </form>
+
+                <form method="POST" action="{{ url_for('auth.cancel_unverified_registration') }}" class="d-inline" onsubmit="return confirm('Cancel this unverified registration so you can re-register with different details?');">
+                    <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa-solid fa-xmark me-1"></i> Wrong Email? Cancel
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const otpInput = document.getElementById('otp_code_input');
+    if (otpInput) {
+        otpInput.addEventListener('input', () => {
+            otpInput.value = otpInput.value.replace(/[^0-9]/g, '').slice(0, 6);
+        });
+    }
+});
+</script>
+{% endblock %}

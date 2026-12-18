@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3 py-md-4">
+    <div class="col-lg-10">
+        <div class="app-card p-3 p-sm-4 p-md-5">
+            <!-- Header Section -->
+            <div class="d-flex flex-column flex-md-row align-items-center justify-content-between flex-wrap gap-3 mb-4 pb-4 border-bottom">
+                <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-start text-center text-sm-start gap-3 w-100 w-md-auto">
+                    {% set active_photo = guard.photo_url if guard else (student.photo_url if student else (faculty.photo_url if faculty else 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400')) %}
+                    <div class="position-relative">
+                        <img src="{{ active_photo }}" class="member-photo-frame" style="width: 120px; height: 120px; object-fit: cover;" alt="Profile Photo">
+                        {% if current_user.role_name == 'ADMIN' %}
+                            <button type="button" class="btn btn-primary btn-sm rounded-circle position-absolute bottom-0 end-0 shadow" data-bs-toggle="modal" data-bs-target="#updatePhotoModal" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);" title="Update Photo">
+                                <i class="fa-solid fa-camera"></i>
+                            </button>
+                        {% else %}
+                            <span class="badge bg-dark bg-opacity-75 text-warning position-absolute bottom-0 end-0 p-1 rounded-circle shadow" title="Photograph Locked (Admin Only)" style="font-size: 0.8rem; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center;">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center justify-content-center justify-content-sm-start flex-wrap gap-2 mb-2">
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary fw-bold" style="color: var(--uoh-navy) !important; border-color: var(--uoh-navy) !important;">
+                                {{ current_user.role_name }} ACCOUNT
+                            </span>
+                            {% if current_user.approval_status == 'APPROVED' %}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success fw-bold">
+                                    <i class="fa-solid fa-circle-check me-1"></i> APPROVED & ACTIVE
+                                </span>
+                            {% else %}
+                                <span class="badge bg-warning bg-opacity-10 text-warning border border-warning fw-bold">
+                                    <i class="fa-solid fa-clock me-1"></i> {{ current_user.approval_status }}
+                                </span>
+                            {% endif %}
+                        </div>
+                        <h3 class="fw-bold mb-1" style="color: var(--uoh-navy);">
+                            {% if guard %}
+                                {{ guard.full_name }}
+                            {% elif student %}
+                                {{ student.full_name }}
+                            {% elif faculty %}
+                                {{ faculty.full_name }}
+                            {% else %}
+                                {{ current_user.username }}
+                            {% endif %}
+                        </h3>
+                        <p class="text-secondary mb-1">
+                            <i class="fa-solid fa-id-badge me-2" style="color: var(--uoh-navy);"></i> ID / Badge: <strong class="text-dark">{{ current_user.username }}</strong>
+                        </p>
+                        <p class="text-secondary mb-0">
+                            <i class="fa-solid fa-envelope me-2" style="color: var(--uoh-navy);"></i> Email: {{ current_user.email }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column align-items-center align-items-md-end gap-2 w-100 w-md-auto mt-2 mt-md-0">
+                    {% if current_user.role_name == 'ADMIN' %}
+                        <button type="button" class="btn btn-outline-primary fw-bold rounded-pill px-4 shadow-sm" data-bs-toggle="modal" data-bs-target="#updatePhotoModal">
+                            <i class="fa-solid fa-camera me-2"></i> Update Photo
+                        </button>
+                    {% else %}
+                        <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill small">
+                            <i class="fa-solid fa-lock me-1 text-warning"></i> Photo Locked (Official ID)
+                        </span>
+                        <span class="badge bg-light text-secondary border px-3 py-2 rounded-pill small">
+                            <i class="fa-solid fa-lock me-1 text-warning"></i> Details Locked (Admin Only)
+                        </span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Section 1: All Details Entered at Registration Time -->
+            <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="fa-solid fa-clipboard-user me-2" style="color: var(--uoh-navy);"></i> Registration Profile Details
+                    </h5>
+                    <span class="badge bg-light text-secondary border small">Verified Institutional Record</span>
+                </div>
+
+                <div class="row g-3">
+                    {% if student %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">FULL NAME</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.full_name }}</span>
+                                <div class="text-secondary small mt-1">First: {{ student.first_name }} | Last: {{ student.last_name }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">COLLEGE ROLL NUMBER</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.college_id_number }}</span>
+                                <div class="text-secondary small mt-1">Official Student ID</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">PHONE NUMBER</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.phone or 'Not Provided' }}</span>
+                                <div class="text-secondary small mt-1">10-Digit Mobile Number</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">COLLEGE EMAIL</span>
+                                <span class="fs-6 fw-bold text-dark text-break">{{ current_user.email }}</span>
+                                <div class="text-secondary small mt-1">University of Hyderabad Domain</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">SCHOOL / DEPARTMENT</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.department.name }}</span>
+                                <div class="text-secondary small mt-1">Code: {{ student.department.code }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">DEGREE PROGRAM</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.degree_program }}</span>
+                                <div class="text-secondary small mt-1">Academic Batch: {{ student.batch_year }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">HOSTEL / RESIDENCE</span>
+                                <span class="fs-6 fw-bold text-dark">{{ student.hostel.name if student.hostel else 'Day Scholar (No Hostel)' }}</span>
+                                <div class="text-secondary small mt-1">Campus Residential Status</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">ROOM NUMBER</span>
+                                <span class="fs-6 fw-bold text-dark">
+                                    {% if student.hostel and student.room_number %}
+                                        Room {{ student.room_number }}
+                                    {% elif student.hostel %}
+                                        Hosteller (Room Pending)
+                                    {% else %}
+                                        N/A (Day Scholar)
+                                    {% endif %}
+                                </span>
+                                <div class="text-secondary small mt-1">Allotted Hostel Room</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">MEMBER SINCE</span>
+                                <span class="fs-6 fw-bold text-dark">{{ current_user.created_at.strftime('%d %B %Y') if current_user.created_at else 'Active Member' }}</span>
+                                <div class="text-secondary small mt-1">Portal Registration Date</div>
+                            </div>
+                        </div>
+
+                    {% elif faculty %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">FULL NAME</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.full_name }}</span>
+                                <div class="text-secondary small mt-1">First: {{ faculty.first_name }} | Last: {{ faculty.last_name }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">EMPLOYEE ID</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.employee_id }}</span>
+                                <div class="text-secondary small mt-1">Official Faculty Code</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">PHONE NUMBER</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.phone or 'Not Provided' }}</span>
+                                <div class="text-secondary small mt-1">10-Digit Mobile Number</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">COLLEGE EMAIL</span>
+                                <span class="fs-6 fw-bold text-dark text-break">{{ current_user.email }}</span>
+                                <div class="text-secondary small mt-1">University of Hyderabad Domain</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">SCHOOL / DEPARTMENT</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.department.name }}</span>
+                                <div class="text-secondary small mt-1">Code: {{ faculty.department.code }}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">DESIGNATION</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.designation }}</span>
+                                <div class="text-secondary small mt-1">Academic Rank</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">OFFICE LOCATION</span>
+                                <span class="fs-6 fw-bold text-dark">{{ faculty.office_location or 'Department Building' }}</span>
+                                <div class="text-secondary small mt-1">Campus Office</div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">MEMBER SINCE</span>
+                                <span class="fs-6 fw-bold text-dark">{{ current_user.created_at.strftime('%d %B %Y') if current_user.created_at else 'Active Member' }}</span>
+                                <div class="text-secondary small mt-1">Portal Registration Date</div>
+                            </div>
+                        </div>
+
+                    {% elif guard %}
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">FULL NAME</span>
+                                <span class="fs-6 fw-bold text-dark">{{ guard.full_name }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">BADGE NUMBER</span>
+                                <span class="fs-6 fw-bold text-dark">{{ guard.badge_number }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">ASSIGNED GATE</span>
+                                <span class="fs-6 fw-bold text-dark">{{ guard.assigned_gate.name if guard.assigned_gate else 'North Gate (Default)' }}</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <span class="text-muted small fw-bold text-uppercase d-block mb-1">MOBILE PHONE</span>
+                                <span class="fs-6 fw-bold text-dark">{{ guard.phone or 'Not Provided' }}</span>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Section 2: Submitted Identification Proofs (Uploaded at Registration) -->
+            <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold text-dark mb-0">
+                        <i class="fa-solid fa-id-card-clip me-2 text-warning"></i> Submitted Identification Proof Documents
+                    </h5>
+                    <span class="badge bg-light text-secondary border small">Uploaded at Registration</span>
+                </div>
+
+                <div class="row g-3">
+                    <!-- Photo 1: Official Recent Photograph -->
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 border h-100">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-muted small fw-bold text-uppercase">1. OFFICIAL RECENT PHOTOGRAPH</span>
+                                <span class="badge bg-secondary bg-opacity-25 text-dark small"><i class="fa-solid fa-lock me-1"></i> Admin Locked</span>
+                            </div>
+                            <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-start text-center text-sm-start gap-3">
+                                <img src="{{ active_photo }}" class="rounded-3 border shadow-sm mb-2 mb-sm-0" style="width: 90px; height: 90px; object-fit: cover;" alt="Recent Photograph">
+                                <div>
+                                    <div class="fw-semibold text-dark small mb-1">Official Gate Credential Photo</div>
+                                    <div class="text-secondary small mb-2" style="font-size: 0.8rem;">
+                                        Submitted during portal registration. Used by campus security for identity verification.
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#viewPhotoModal">
+                                        <i class="fa-solid fa-magnifying-glass-plus me-1"></i> View Full Photo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Photo 2: College ID Card Proof -->
+                    {% set id_proof = student.id_card_proof_url if student else (faculty.id_card_proof_url if faculty else None) %}
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded-3 border h-100">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="text-muted small fw-bold text-uppercase">2. COLLEGE ID CARD PROOF</span>
+                                {% if id_proof %}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success small"><i class="fa-solid fa-check me-1"></i> Submitted</span>
+                                {% else %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning small">Not Provided</span>
+                                {% endif %}
+                            </div>
+
+                            {% if id_proof %}
+                                <div class="d-flex flex-column flex-sm-row align-items-center align-items-sm-start text-center text-sm-start gap-3">
+                                    <img src="{{ id_proof }}" class="rounded-3 border border-warning shadow-sm mb-2 mb-sm-0" style="width: 110px; height: 75px; object-fit: cover;" alt="College ID Proof">
+                                    <div>
+                                        <div class="fw-semibold text-dark small mb-1">Uploaded College ID Card Scan</div>
+                                        <div class="text-secondary small mb-2" style="font-size: 0.8rem;">
+                                            Original document submitted for campus authority verification.
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-semibold" data-bs-toggle="modal" data-bs-target="#viewIdProofModal">
+                                            <i class="fa-solid fa-eye me-1"></i> View ID Card Proof
+                                        </button>
+                                    </div>
+                                </div>
+                            {% else %}
+                                <div class="text-secondary small py-2">
+                                    <i class="fa-solid fa-info-circle me-1 text-info"></i> No physical College ID card document proof was uploaded at registration.
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Identity Verification Policy Notice -->
+            {% if current_user.role_name != 'ADMIN' %}
+                <div class="alert alert-light border small text-secondary mt-3 mb-0 rounded-3">
+                    <i class="fa-solid fa-shield-halved me-1 text-primary"></i>
+                    <strong>Identity Verification Policy:</strong> Your submitted photograph and phone number serve as official university gate access credentials and cannot be edited by users after registration. Only a Campus Administrator has permission to update your official profile data.
+                </div>
+
+                <!-- Facing Any Problems? Support Notice -->
+                <div class="p-3 bg-light rounded-3 border mt-3">
+                    <div class="d-flex align-items-center mb-1">
+                        <i class="fa-solid fa-circle-question text-primary me-2"></i>
+                        <strong class="text-dark small">Facing Any Problems?</strong>
+                    </div>
+                    <p class="text-secondary small mb-2">
+                        If you are facing any problems or need any assistance, please feel free to contact us by sending an email to the administrator.
+                    </p>
+                    <a href="mailto:campusshield7@gmail.com" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
+                        <i class="fa-solid fa-envelope me-1"></i> Contact Admin: campusshield7@gmail.com
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Modal: View Full Photo -->
+<div class="modal fade" id="viewPhotoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center p-3">
+            <div class="modal-header border-0 pb-0">
+                <h6 class="modal-title fw-bold text-dark"><i class="fa-solid fa-camera me-1 text-primary"></i> Official Identification Photograph</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3">
+                <img src="{{ active_photo }}" class="img-fluid rounded-3 border shadow-sm" style="max-height: 400px; object-fit: contain;" alt="Official Identification Photograph">
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center">
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: View ID Card Proof -->
+{% if id_proof %}
+<div class="modal fade" id="viewIdProofModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content text-center p-3">
+            <div class="modal-header border-0 pb-0">
+                <h6 class="modal-title fw-bold text-dark"><i class="fa-solid fa-id-card me-1 text-warning"></i> Submitted College ID Card Proof</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body py-3">
+                <img src="{{ id_proof }}" class="img-fluid rounded-3 border border-warning shadow-sm" style="max-height: 480px; object-fit: contain;" alt="Submitted College ID Proof">
+            </div>
+            <div class="modal-footer border-0 pt-0 justify-content-center">
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if current_user.role_name == 'ADMIN' %}
+<!-- Modal: Update Profile Photo (Admin Only) -->
+<div class="modal fade" id="updatePhotoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content p-4">
+            <div class="modal-header border-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-camera me-2" style="color: var(--uoh-navy);"></i> Update Profile Photograph</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('auth.profile') }}" enctype="multipart/form-data">
+                <div class="modal-body py-3">
+                    <div class="mb-3 text-center">
+                        <img src="{{ active_photo }}" id="photo-preview" class="rounded-circle border mb-2 shadow-sm" style="width: 120px; height: 120px; object-fit: cover;" alt="Preview">
+                        <div class="text-secondary small">Current Photograph</div>
+                    </div>
+
+                    <!-- File Upload -->
+                    <div class="mb-3">
+                        <label class="form-label text-secondary small fw-bold">UPLOAD PHOTO FILE (FROM DEVICE)</label>
+                        <input type="file" name="photo_file" class="form-control" accept="image/*" onchange="previewFile(this)">
+                        <span class="form-text small">Accepted formats: JPG, PNG, WEBP.</span>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary fw-bold px-4" style="background-color: var(--uoh-navy); border-color: var(--uoh-navy);">Save Photo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function previewFile(input) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('photo-preview').src = e.target.result;
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+{% endblock %}

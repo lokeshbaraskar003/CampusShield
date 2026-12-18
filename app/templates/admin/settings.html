@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}System Settings & Archival | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-9">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fa-solid fa-gear text-primary me-2"></i> System Settings & Data Retention Policy</h3>
+                <p class="text-secondary mb-0">Configure database retention thresholds and manual archival engine</p>
+            </div>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard</a>
+        </div>
+
+        <!-- Retention Settings Box -->
+        <div class="glass-card p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-database text-info me-2"></i> Data Retention Period</h5>
+            <form method="POST" action="{{ url_for('admin.settings') }}">
+                <div class="row align-items-end g-3">
+                    <div class="col-md-8">
+                        <label class="form-label text-secondary small fw-bold">COMPLETED RECORD RETENTION PERIOD (DAYS)</label>
+                        <div class="input-group">
+                            <input type="number" name="retention_period_days" class="form-control form-control-lg" value="{{ retention_val }}" min="7" max="365" required>
+                            <span class="input-group-text bg-light text-secondary">Days</span>
+                        </div>
+                        <span class="small text-secondary mt-1 d-block">Historical completed EXITED records older than this threshold will be moved to <code>visitor_archive</code>.</span>
+                    </div>
+                    <div class="col-md-4">
+                        <button type="submit" class="btn btn-info btn-lg w-100 fw-bold"><i class="fa-solid fa-floppy-disk me-1"></i> Save Settings</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Manual Archival Execution Box -->
+        <div class="glass-card p-4 border-warning">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold mb-1 text-warning"><i class="fa-solid fa-box-archive me-2"></i> Execute Historical Data Archival</h5>
+                    <p class="text-secondary small mb-0">Migrate completed historical logs older than {{ retention_val }} days to archive storage.<br><strong class="text-success"><i class="fa-solid fa-shield me-1"></i> Safety Rule:</strong> Active <code>INSIDE</code> occupants are strictly exempt from archival.</p>
+                </div>
+                <div>
+                    <form method="POST" action="{{ url_for('admin.archive_now') }}">
+                        <button type="submit" class="btn btn-warning fw-bold px-4 py-2" onclick="return confirm('Run data archival engine now?')">
+                            <i class="fa-solid fa-play me-1"></i> Run Archival Engine Now
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,258 @@
+{% extends "base.html" %}
+
+{% block title %}User Registration | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center min-vh-75 py-5">
+    <div class="col-md-9 col-lg-7">
+        <div class="glass-card p-4 p-md-5">
+            <div class="text-center mb-4">
+                <div class="d-inline-flex align-items-center justify-content-center bg-emerald-subtle p-3 rounded-circle mb-3" style="width: 60px; height: 60px; background: rgba(16, 185, 129, 0.15);">
+                    <i class="fa-solid fa-user-plus text-success fs-2"></i>
+                </div>
+                <h3 class="fw-bold mb-1">Student & Faculty Registration</h3>
+                <p class="text-secondary small">Register for CampusShield Portal (University of Hyderabad)</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('auth.register') }}" enctype="multipart/form-data">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">ACCOUNT TYPE *</label>
+                        <select name="role_type" id="role_type_select" class="form-select" required>
+                            <option value="STUDENT">Student</option>
+                            <option value="FACULTY">Faculty Member</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">COLLEGE ID / EMPLOYEE ID *</label>
+                        <input type="text" name="college_id" id="college_id_input" class="form-control text-uppercase" placeholder="e.g. 25MCMC27 or UOH-FAC-102" oninput="this.value = this.value.toUpperCase()" required>
+                        <span class="text-secondary small d-block mt-1" id="college_id_help">Student format: 2 numbers + 4 letters + 2 numbers (e.g. 25MCMC27)</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">FIRST NAME *</label>
+                        <input type="text" name="first_name" class="form-control" placeholder="e.g. Aarav" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">LAST NAME *</label>
+                        <input type="text" name="last_name" class="form-control" placeholder="e.g. Sharma" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">COLLEGE EMAIL ADDRESS *</label>
+                        <input type="email" name="email" id="email_input" class="form-control" placeholder="user@uohyd.ac.in" required>
+                        <span class="text-secondary small d-block mt-1" id="email_help">Student email must end with @uohyd.ac.in</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">PHONE NUMBER (10 DIGITS) *</label>
+                        <input type="text" inputmode="numeric" name="phone" id="phone_input" pattern="[0-9]{10}" maxlength="10" class="form-control" placeholder="e.g. 9876543210" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)" required>
+                        <span class="text-secondary small d-block mt-1">Only 10 digits (0-9) allowed. Spaces and special characters are not allowed.</span>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label text-secondary small fw-semibold">SCHOOL / DEPARTMENT *</label>
+                        <select name="department_id" class="form-select" required>
+                            {% for d in departments %}
+                                <option value="{{ d.id }}">{{ d.name }} ({{ d.code }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Student-Specific Profile Fields (Matches Aarav Sharma profile) -->
+                    <div class="col-12" id="student_fields">
+                        <div class="row g-3">
+                            <div class="col-md-8">
+                                <label class="form-label text-secondary small fw-semibold">DEGREE PROGRAM *</label>
+                                <input type="text" name="degree_program" id="degree_program_input" class="form-control" placeholder="e.g. Master of Computer Applications (MCA)" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label text-secondary small fw-semibold">BATCH YEAR *</label>
+                                <input type="number" name="batch_year" id="batch_year_input" class="form-control" min="2000" max="2035" value="{{ current_year or 2026 }}" placeholder="e.g. 2025" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">HOSTEL / RESIDENCE</label>
+                                <select name="hostel_id" id="hostel_select" class="form-select">
+                                    <option value="">Day Scholar (No Hostel)</option>
+                                    {% for h in hostels %}
+                                        <option value="{{ h.id }}">{{ h.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">ROOM NUMBER</label>
+                                <input type="text" name="room_number" id="room_number_input" class="form-control" placeholder="e.g. 302 (if hosteller)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Faculty-Specific Profile Fields (Matches Faculty profile) -->
+                    <div class="col-12 d-none" id="faculty_fields">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">DESIGNATION *</label>
+                                <input type="text" name="designation" id="designation_input" class="form-control" placeholder="e.g. Professor, Assistant Professor" disabled>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label text-secondary small fw-semibold">OFFICE LOCATION</label>
+                                <input type="text" name="office_location" id="office_location_input" class="form-control" placeholder="e.g. Room 204, SCIS Building" disabled>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload 1: Recent Photograph & Webcam Camera Stream -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold"><i class="fa-solid fa-camera me-1 text-info"></i> RECENT PHOTOGRAPH</label>
+                        <div class="input-group">
+                            <input type="file" name="photo" id="photo_file_input" class="form-control" accept="image/*" capture="user">
+                            <button type="button" class="btn btn-outline-info text-nowrap" id="open_camera_btn" data-bs-toggle="collapse" data-bs-target="#camera_collapse" onclick="initWebcam()">
+                                <i class="fa-solid fa-video me-1"></i> Use Camera
+                            </button>
+                        </div>
+                        <span class="text-secondary small d-block mt-1">Upload image file OR click "Use Camera" to take live photo</span>
+
+                        <!-- Live Webcam Capture Section -->
+                        <div class="collapse mt-2 p-3 bg-dark bg-opacity-75 rounded-3 border border-info" id="camera_collapse">
+                            <h6 class="text-info small fw-bold mb-2"><i class="fa-solid fa-camera me-1"></i> Live Webcam Camera Stream</h6>
+                            <video id="webcamVideo" autoplay playsinline class="w-100 rounded-2 border border-secondary" style="height: 160px; object-fit: cover;"></video>
+                            <div class="mt-2 text-center">
+                                <button type="button" class="btn btn-warning btn-sm fw-bold px-3" onclick="captureSnapshot()">
+                                    <i class="fa-solid fa-camera me-1"></i> Capture Photo
+                                </button>
+                            </div>
+                            <span id="cameraStatus" class="small text-warning mt-1 d-block text-center"></span>
+                            <canvas id="webcamCanvas" class="d-none"></canvas>
+                            <input type="hidden" name="photo_camera_data" id="photoUrlInput">
+                            <div class="text-center mt-2">
+                                <img id="capturedPhotoPreview" class="d-none rounded-3 border border-success mx-auto" style="width: 120px; height: 120px; object-fit: cover;" alt="Captured Photo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload 2: College ID Card Proof -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold"><i class="fa-solid fa-id-card me-1 text-warning"></i> COLLEGE ID CARD PROOF</label>
+                        <input type="file" name="id_card_proof" class="form-control" accept="image/*,.pdf" capture="environment">
+                        <span class="text-secondary small d-block mt-1">Upload scan or copy of College ID Card</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">PASSWORD *</label>
+                        <div class="input-group">
+                            <input type="password" name="password" class="form-control" placeholder="Create password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password-btn" aria-label="Show password" title="Show password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-semibold">CONFIRM PASSWORD *</label>
+                        <div class="input-group">
+                            <input type="password" name="confirm_password" class="form-control" placeholder="Confirm password" required>
+                            <button type="button" class="btn btn-outline-secondary toggle-password-btn" aria-label="Show password" title="Show password">
+                                <i class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-success w-100 py-3 fw-bold rounded-3 shadow fs-6">
+                            <i class="fa-solid fa-paper-plane me-2"></i> SUBMIT REGISTRATION FOR ADMIN APPROVAL
+                        </button>
+                        <div class="text-center text-secondary small mt-2">
+                            <i class="fa-solid fa-shield-halved text-primary me-1"></i> Your registration request will be forwarded directly to the Campus Administrator for review and approval.
+                        </div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top border-secondary text-secondary small">
+                Already registered? <a href="{{ url_for('auth.login') }}" class="text-info text-decoration-none fw-bold">Login to your account</a>
+            </div>
+
+            <!-- Facing Any Problems? Support Notice -->
+            <div class="mt-4 p-3 bg-light rounded-3 border text-center">
+                <div class="d-flex align-items-center justify-content-center mb-1">
+                    <i class="fa-solid fa-circle-question text-primary me-2"></i>
+                    <strong class="text-dark">Facing Any Problems?</strong>
+                </div>
+                <p class="text-secondary small mb-2">
+                    If you are facing any problems or need any assistance, please feel free to contact us by sending an email to the administrator.
+                </p>
+                <a href="mailto:campusshield7@gmail.com" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
+                    <i class="fa-solid fa-envelope me-1"></i> Contact Admin: campusshield7@gmail.com
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('role_type_select');
+    const collegeIdHelp = document.getElementById('college_id_help');
+    const emailHelp = document.getElementById('email_help');
+    const collegeIdInput = document.getElementById('college_id_input');
+    const emailInput = document.getElementById('email_input');
+    const studentFields = document.getElementById('student_fields');
+    const facultyFields = document.getElementById('faculty_fields');
+    const degreeProgramInput = document.getElementById('degree_program_input');
+    const batchYearInput = document.getElementById('batch_year_input');
+    const hostelSelect = document.getElementById('hostel_select');
+    const roomNumberInput = document.getElementById('room_number_input');
+    const designationInput = document.getElementById('designation_input');
+    const officeLocationInput = document.getElementById('office_location_input');
+
+    function updateValidationRules() {
+        const isStudent = roleSelect.value === 'STUDENT';
+        if (isStudent) {
+            collegeIdHelp.innerText = 'Student format: 2 numbers + 4 letters + 2 numbers (e.g. 25MCMC27)';
+            emailHelp.innerText = 'Student email must end with @uohyd.ac.in';
+            collegeIdInput.placeholder = 'e.g. 25MCMC27';
+            emailInput.placeholder = 'e.g. 25mcmc27@uohyd.ac.in';
+        } else {
+            collegeIdHelp.innerText = 'Faculty Employee ID (any standard format e.g. UOH-FAC-101)';
+            emailHelp.innerText = 'Official email address';
+            collegeIdInput.placeholder = 'e.g. UOH-FAC-101';
+            emailInput.placeholder = 'user@uohyd.ac.in';
+        }
+
+        studentFields.classList.toggle('d-none', !isStudent);
+        facultyFields.classList.toggle('d-none', isStudent);
+
+        [degreeProgramInput, batchYearInput, hostelSelect, roomNumberInput].forEach(el => {
+            el.disabled = !isStudent;
+        });
+        degreeProgramInput.required = isStudent;
+        batchYearInput.required = isStudent;
+
+        [designationInput, officeLocationInput].forEach(el => {
+            el.disabled = isStudent;
+        });
+        designationInput.required = !isStudent;
+    }
+
+    function updateRoomFieldState() {
+        const hasHostel = hostelSelect.value !== '';
+        roomNumberInput.readOnly = !hasHostel;
+        if (!hasHostel) {
+            roomNumberInput.value = '';
+            roomNumberInput.placeholder = 'Select a Hostel first (optional for Day Scholars)';
+        } else {
+            roomNumberInput.placeholder = 'e.g. 302';
+        }
+    }
+
+    roleSelect.addEventListener('change', updateValidationRules);
+    hostelSelect.addEventListener('change', updateRoomFieldState);
+    updateValidationRules();
+    updateRoomFieldState();
+});
+</script>
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+{% endblock %}

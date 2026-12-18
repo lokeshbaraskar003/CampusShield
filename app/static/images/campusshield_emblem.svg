@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="100%" height="100%">
+  <defs>
+    <!-- Metallic Gold Gradient -->
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE082" />
+      <stop offset="40%" stop-color="#FFB300" />
+      <stop offset="70%" stop-color="#FFA000" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+
+    <!-- Deep University Navy Gradient -->
+    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0F284E" />
+      <stop offset="50%" stop-color="#002147" />
+      <stop offset="100%" stop-color="#00142C" />
+    </linearGradient>
+
+    <!-- Subtle Inner Glow Gradient -->
+    <radialGradient id="shieldGlow" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#00142C" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Drop Shadow Filter -->
+    <filter id="logoShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Outer Shield Trim (Gold Metallic) -->
+  <path d="M 60 6 C 88 6 106 14 110 24 C 110 68 85 98 60 114 C 35 98 10 68 10 24 C 14 14 32 6 60 6 Z" 
+        fill="url(#goldGrad)" 
+        filter="url(#logoShadow)" />
+
+  <!-- Outer Shield Accent Groove -->
+  <path d="M 60 10 C 86 10 103 17 106 26 C 106 66 82 94 60 110 C 38 94 14 66 14 26 C 17 17 34 10 60 10 Z" 
+        fill="#9A6200" />
+
+  <!-- Inner Navy Shield Body -->
+  <path d="M 60 12 C 84 12 100 19 103 27 C 103 64 80 91 60 106 C 40 91 17 64 17 27 C 20 19 36 12 60 12 Z" 
+        fill="url(#navyGrad)" />
+
+  <!-- Inner Light Reflection -->
+  <path d="M 60 12 C 84 12 100 19 103 27 C 103 64 80 91 60 106 C 40 91 17 64 17 27 C 20 19 36 12 60 12 Z" 
+        fill="url(#shieldGlow)" />
+
+  <!-- Neoclassical Academic Gate & University Pillars Motif -->
+  <!-- Pediment / Classical Triangular Roof -->
+  <polygon points="60,26 84,38 36,38" fill="url(#goldGrad)" />
+  <rect x="33" y="38" width="54" height="4" rx="1.5" fill="#FFE082" />
+
+  <!-- Classical Pillars (4 Gate Columns representing South, North, Academic & Campus Security) -->
+  <rect x="39" y="44" width="6" height="26" rx="1" fill="url(#goldGrad)" />
+  <rect x="51" y="44" width="6" height="26" rx="1" fill="url(#goldGrad)" />
+  <rect x="63" y="44" width="6" height="26" rx="1" fill="url(#goldGrad)" />
+  <rect x="75" y="44" width="6" height="26" rx="1" fill="url(#goldGrad)" />
+
+  <!-- Pillar Bases and Plinth -->
+  <rect x="35" y="70" width="50" height="4" rx="1" fill="#FFE082" />
+  <rect x="31" y="74" width="58" height="4" rx="1.5" fill="url(#goldGrad)" />
+
+  <!-- Central Security Keyhole / Star of Vigilance -->
+  <path d="M 60 48 L 62.5 54 L 68.5 55 L 64 59 L 65.5 65 L 60 61.5 L 54.5 65 L 56 59 L 51.5 55 L 57.5 54 Z" 
+        fill="#FFFFFF" />
+
+  <!-- Bottom Crest Wreath / Heraldic Ribbon -->
+  <path d="M 40 85 C 52 92 68 92 80 85 C 77 88 69 94 60 94 C 51 94 43 88 40 85 Z" 
+        fill="url(#goldGrad)" />
+
+  <!-- University Acronym Monogram "UoH" -->
+  <text x="60" y="87" 
+        font-family="'Inter', 'Arial', sans-serif" 
+        font-size="8.5" 
+        font-weight="900" 
+        letter-spacing="2" 
+        fill="#FFE082" 
+        text-anchor="middle">UoH</text>
+</svg>

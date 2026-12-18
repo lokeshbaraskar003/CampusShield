@@ -1,0 +1,422 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Visitor Registration | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-10">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2 mb-4">
+            <div>
+                <h3 class="fw-bold mb-1" style="color: var(--uoh-navy);"><i class="fa-solid fa-user-plus text-warning me-2"></i> Manual Visitor & Delivery Registration</h3>
+                <p class="text-secondary mb-0">Register unannounced visitors, delivery personnel, and temporary workers at the gate</p>
+            </div>
+            <a href="{{ url_for('guard.dashboard') }}" class="btn btn-outline-secondary btn-sm fw-semibold text-nowrap"><i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard</a>
+        </div>
+
+        <div class="glass-card p-4 p-md-5">
+            <form method="POST" action="{{ url_for('guard.register_visitor') }}" id="walkinRegisterForm">
+                <input type="hidden" name="gate_id" value="{{ current_gate_id }}">
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">VISITOR CATEGORY / TYPE *</label>
+                        {% set sel_type = form_data.get('person_type', 'VISITOR') if form_data else 'VISITOR' %}
+                        <select name="person_type" class="form-select" required>
+                            <option value="VISITOR" {{ 'selected' if sel_type == 'VISITOR' else '' }}>General Visitor (Family / Friend / Guest)</option>
+                            <option value="DELIVERY" {{ 'selected' if sel_type == 'DELIVERY' else '' }}>Delivery Personnel (Food / Courier / E-Commerce)</option>
+                            <option value="WORKER" {{ 'selected' if sel_type == 'WORKER' else '' }}>Temporary Worker (Electrician / Plumber / Maintenance)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">HOST COLLEGE ID / EMPLOYEE ID (IF VISITING MEMBER)</label>
+                        <input type="text" name="host_college_id" id="hostCollegeIdInput" class="form-control auto-uppercase-id text-uppercase fw-semibold" placeholder="e.g. 25MCMC27 or UOH-FAC-101" value="{{ form_data.get('host_college_id', '') if form_data else '' }}">
+                        <span id="hostIdFeedback" class="small d-block mt-1 text-secondary">If entered, must match an active CampusShield Student/Faculty ID.</span>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">VISITOR FULL NAME *</label>
+                        <input type="text" name="full_name" class="form-control" placeholder="Full name of visitor" value="{{ form_data.get('full_name', '') if form_data else '' }}" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">PHONE NUMBER (10 DIGITS) *</label>
+                        <input type="text" inputmode="numeric" name="phone" pattern="[0-9]{10}" maxlength="10" class="form-control digits-only-phone" placeholder="e.g. 9876543210" value="{{ form_data.get('phone', '') if form_data else '' }}" required>
+                        <span class="text-secondary small d-block mt-1">Compulsory: Only 10 digits (0-9) allowed; no spaces or special characters.</span>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary small fw-bold">GOVT ID TYPE</label>
+                        {% set sel_govt_type = form_data.get('govt_id_type', 'Aadhaar Card') if form_data else 'Aadhaar Card' %}
+                        <select name="govt_id_type" class="form-select">
+                            <option value="Aadhaar Card" {{ 'selected' if sel_govt_type == 'Aadhaar Card' else '' }}>Aadhaar Card</option>
+                            <option value="PAN Card" {{ 'selected' if sel_govt_type == 'PAN Card' else '' }}>PAN Card</option>
+                            <option value="Driving License" {{ 'selected' if sel_govt_type == 'Driving License' else '' }}>Driving License</option>
+                            <option value="Voter ID" {{ 'selected' if sel_govt_type == 'Voter ID' else '' }}>Voter ID</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary small fw-bold">GOVT ID NUMBER</label>
+                        <input type="text" name="govt_id_number" class="form-control auto-uppercase-id text-uppercase" placeholder="ID Number" value="{{ form_data.get('govt_id_number', '') if form_data else '' }}">
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary small fw-bold">VEHICLE NUMBER (IF ANY)</label>
+                        <input type="text" name="vehicle_number" id="vehicleNumberInput" class="form-control auto-uppercase-id text-uppercase" placeholder="e.g. TS09AB1234" value="{{ form_data.get('vehicle_number', '') if form_data else '' }}">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label text-secondary small fw-bold">VISITOR ADDRESS</label>
+                        <input type="text" name="address" class="form-control" placeholder="Residential / Company address" value="{{ form_data.get('address', '') if form_data else '' }}">
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label text-secondary small fw-bold">PURPOSE OF VISIT *</label>
+                        <textarea name="purpose" class="form-control" rows="2" placeholder="Specific purpose of campus visit" required>{{ form_data.get('purpose', '') if form_data else '' }}</textarea>
+                    </div>
+
+                    <!-- Clean Institutional Live Camera Photo Section -->
+                    <div class="col-12 mt-4 pt-4 border-top">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                            <div>
+                                <h5 class="fw-bold mb-0" style="color: var(--uoh-navy);">
+                                    <i class="fa-solid fa-camera me-2 text-primary"></i> Live Visitor Photo
+                                </h5>
+                                <span class="text-secondary small">Live camera capture only — take the visitor's current photo</span>
+                            </div>
+
+                            <!-- Optional Vehicle & Extra Photo Toggles -->
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="hasVehicleToggle">
+                                    <label class="form-check-label small fw-semibold text-dark" for="hasVehicleToggle">
+                                        <i class="fa-solid fa-car me-1 text-info"></i> Visitor has a vehicle
+                                    </label>
+                                </div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2" id="toggleExtraPhotosBtn" onclick="toggleExtraSection()">
+                                    <i class="fa-solid fa-images me-1"></i> + Extra Photos
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Balanced 2-Column Live Camera & Person Photo Card -->
+                        <div class="p-3 bg-light rounded-3 border">
+                            <div class="row g-3 align-items-stretch">
+                                <!-- Left: Live Camera Viewfinder -->
+                                <div class="col-md-6 d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="small fw-bold text-secondary text-uppercase">Live Gate Camera</span>
+                                        <span id="cameraLiveBadge" class="badge bg-danger d-none">
+                                            <i class="fa-solid fa-circle fa-beat-fade me-1"></i> LIVE
+                                        </span>
+                                    </div>
+                                    <div class="rounded-3 overflow-hidden border bg-dark mb-2 position-relative d-flex align-items-center justify-content-center" style="height: 220px;">
+                                        <video id="webcamVideo" autoplay playsinline muted class="w-100 h-100 d-block" style="object-fit: cover;"></video>
+                                        <div id="cameraOffPlaceholder" class="position-absolute text-center text-light px-3" style="pointer-events: none;">
+                                            <i class="fa-solid fa-video-slash fs-2 d-block mb-2 text-secondary opacity-75"></i>
+                                            <div class="small fw-semibold text-light">Camera is currently Off</div>
+                                            <div class="text-secondary" style="font-size: 0.75rem;">Click &ldquo;Start Camera&rdquo; below to begin</div>
+                                        </div>
+                                    </div>
+                                    <canvas id="webcamCanvas" class="d-none"></canvas>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-primary btn-sm fw-semibold flex-fill" onclick="initWebcam()">
+                                            <i class="fa-solid fa-video me-1"></i> Start Camera
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="switchCamera()" title="Switch Front / Back Camera">
+                                            <i class="fa-solid fa-camera-rotate me-1"></i> Switch
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" onclick="stopWebcam()" title="Stop Camera">
+                                            <i class="fa-solid fa-stop me-1"></i> Stop
+                                        </button>
+                                    </div>
+                                    <select id="cameraDeviceSelect" class="form-select form-select-sm mt-2 d-none" onchange="selectCameraDevice(this.value)"></select>
+                                    <span id="cameraStatus" class="small text-secondary mt-2 d-block">
+                                        <i class="fa-solid fa-circle-info me-1 text-primary"></i> Camera is off. Click <strong>Start Camera</strong> to activate the live gate camera.
+                                    </span>
+                                </div>
+
+                                <!-- Right: Person Current Photo Preview & Actions -->
+                                <div class="col-md-6 d-flex flex-column">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="small fw-bold text-secondary text-uppercase">Person Current Photo *</span>
+                                        <span id="personPhotoBadge" class="badge bg-danger">Required</span>
+                                    </div>
+                                    <div id="personPhotoFrame" class="bg-white rounded-3 border d-flex align-items-center justify-content-center overflow-hidden mb-2" style="height: 220px;">
+                                        <div id="personPhotoEmpty" class="text-center text-secondary small px-3">
+                                            <i class="fa-solid fa-user fs-1 d-block mb-2 text-muted opacity-50"></i>
+                                            Person photo preview will appear here
+                                        </div>
+                                        <img id="capturedPhotoPreview" class="d-none w-100 h-100" style="object-fit: cover;" alt="Person Photo Preview">
+                                    </div>
+
+                                    <input type="hidden" name="photo_url" id="photoUrlInput">
+                                    <button type="button" id="personCaptureBtn" class="btn btn-warning btn-sm fw-bold w-100 py-2" onclick="capturePersonPhoto()">
+                                        <i class="fa-solid fa-camera me-1"></i> Capture Person Photo
+                                    </button>
+                                    <div id="personPhotoActions" class="d-none">
+                                        <div class="d-flex gap-2">
+                                            <button type="button" class="btn btn-warning btn-sm flex-fill fw-semibold py-2" onclick="recapturePersonPhoto()">
+                                                <i class="fa-solid fa-rotate-right me-1"></i> Recapture
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm flex-fill fw-semibold py-2" onclick="clearPersonPhoto()">
+                                                <i class="fa-solid fa-trash me-1"></i> Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Conditional Section: Vehicle Photo (Shown ONLY if visitor has a vehicle) -->
+                            <div id="vehicleCaptureSection" class="d-none mt-3 pt-3 border-top">
+                                <div class="p-3 bg-white rounded-3 border">
+                                    <div class="row g-3 align-items-center">
+                                        <div class="col-sm-4">
+                                            <div class="bg-light rounded-3 border d-flex align-items-center justify-content-center overflow-hidden" style="height: 120px;">
+                                                <div id="vehiclePhotoEmpty" class="text-center text-secondary small px-2">
+                                                    <i class="fa-solid fa-car fs-3 d-block mb-1 text-muted opacity-50"></i>
+                                                    Vehicle Photo
+                                                </div>
+                                                <img id="vehiclePhotoPreview" class="d-none w-100 h-100" style="object-fit: cover;" alt="Vehicle Photo Preview">
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-8">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="fw-bold text-dark small"><i class="fa-solid fa-car-side me-1 text-info"></i> VEHICLE PHOTO (NUMBER PLATE / VEHICLE)</span>
+                                                <span id="vehiclePhotoBadge" class="badge bg-secondary">Optional</span>
+                                            </div>
+                                            <p class="text-secondary small mb-2">Point the live gate camera at the visitor's vehicle or number plate and click Capture.</p>
+                                            <input type="hidden" name="vehicle_photo_data" id="vehiclePhotoDataInput">
+                                            <button type="button" id="vehicleCaptureBtn" class="btn btn-info btn-sm fw-bold text-dark px-3" onclick="captureVehiclePhoto()">
+                                                <i class="fa-solid fa-camera me-1"></i> Capture Vehicle Photo
+                                            </button>
+                                            <div id="vehiclePhotoActions" class="d-none">
+                                                <div class="d-flex gap-2">
+                                                    <button type="button" class="btn btn-warning btn-sm fw-semibold px-3" onclick="recaptureVehiclePhoto()">
+                                                        <i class="fa-solid fa-rotate-right me-1"></i> Recapture
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm fw-semibold px-3" onclick="clearVehiclePhoto()">
+                                                        <i class="fa-solid fa-trash me-1"></i> Remove
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Conditional Section: Additional Live Photos (Shown when '+ Extra Photos' toggled) -->
+                            <div id="extraCaptureSection" class="d-none mt-3 pt-3 border-top">
+                                <div class="p-3 bg-white rounded-3 border">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                                        <span class="fw-bold text-dark small"><i class="fa-solid fa-images me-1 text-success"></i> ADDITIONAL LIVE PHOTOS (ID / PARCEL / EXTRA ANGLES)</span>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span id="extraPhotosBadge" class="badge bg-secondary">Optional</span>
+                                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2 fw-semibold" onclick="addExtraWebcamPhoto()">
+                                                <i class="fa-solid fa-camera me-1"></i> Snap Photo
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="clearAllExtraPhotos()" title="Remove all extra photos">
+                                                <i class="fa-solid fa-trash me-1"></i> Remove All
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p id="extraPhotosEmpty" class="text-secondary small mb-0">No extra live photos captured yet.</p>
+                                    <div class="d-flex flex-wrap gap-2 mt-2" id="extraWebcamPreviewGrid"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-success btn-guard-large w-100 py-3 shadow">
+                            <i class="fa-solid fa-circle-check me-2"></i> REGISTER VISITOR & ALLOW ENTRY (SERVER TIMESTAMP)
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/camera.js', v='20261112_8') }}"></script>
+<script>
+const personSlotConfig = {
+    inputId: 'photoUrlInput',
+    hiddenInputId: 'photoUrlInput',
+    previewId: 'capturedPhotoPreview',
+    emptyId: 'personPhotoEmpty',
+    badgeId: 'personPhotoBadge',
+    actionsId: 'personPhotoActions',
+    captureBtnId: 'personCaptureBtn',
+    label: 'Person Photo',
+    required: true
+};
+
+const vehicleSlotConfig = {
+    inputId: 'vehiclePhotoDataInput',
+    hiddenInputId: 'vehiclePhotoDataInput',
+    previewId: 'vehiclePhotoPreview',
+    emptyId: 'vehiclePhotoEmpty',
+    badgeId: 'vehiclePhotoBadge',
+    actionsId: 'vehiclePhotoActions',
+    captureBtnId: 'vehicleCaptureBtn',
+    label: 'Vehicle Photo'
+};
+
+function clearPersonFrameError() {
+    const frame = document.getElementById('personPhotoFrame');
+    if (frame) frame.classList.remove('border-danger', 'border-2');
+}
+
+async function capturePersonPhoto() {
+    await captureToSlot(personSlotConfig);
+    clearPersonFrameError();
+}
+
+function captureVehiclePhoto() {
+    captureToSlot(vehicleSlotConfig);
+}
+
+async function recapturePersonPhoto() {
+    await recaptureSlot(personSlotConfig);
+    clearPersonFrameError();
+}
+
+function recaptureVehiclePhoto() {
+    recaptureSlot(vehicleSlotConfig);
+}
+
+function clearPersonPhoto() {
+    clearPhotoSlot(personSlotConfig);
+}
+
+function clearVehiclePhoto() {
+    clearPhotoSlot(vehicleSlotConfig);
+}
+
+function toggleExtraSection() {
+    const sec = document.getElementById('extraCaptureSection');
+    if (sec) sec.classList.toggle('d-none');
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const vehInput = document.getElementById('vehicleNumberInput');
+    const vehToggle = document.getElementById('hasVehicleToggle');
+    const vehSection = document.getElementById('vehicleCaptureSection');
+
+    function syncVehicleSection(forceShow) {
+        if (!vehSection) return;
+        const show = typeof forceShow === 'boolean' ? forceShow : (vehToggle && vehToggle.checked);
+        vehSection.classList.toggle('d-none', !show);
+        if (!show) {
+            clearVehiclePhoto();
+        }
+    }
+
+    if (vehToggle) {
+        vehToggle.addEventListener('change', () => syncVehicleSection(vehToggle.checked));
+    }
+
+    if (vehInput && vehToggle) {
+        vehInput.addEventListener('input', () => {
+            if (vehInput.value.trim().length > 0 && !vehToggle.checked) {
+                vehToggle.checked = true;
+                syncVehicleSection(true);
+            }
+        });
+    }
+
+    const hostInput = document.getElementById('hostCollegeIdInput');
+    const hostFeedback = document.getElementById('hostIdFeedback');
+    const walkinForm = document.getElementById('walkinRegisterForm');
+    let hostLookupTimer = null;
+    let hostLookupValid = true;
+
+    async function verifyHostIdValue() {
+        if (!hostInput || !hostFeedback) return true;
+        const code = hostInput.value.trim().toUpperCase();
+        hostInput.value = code;
+        if (!code) {
+            hostLookupValid = true;
+            hostInput.classList.remove('is-valid', 'is-invalid');
+            hostFeedback.className = 'small d-block mt-1 text-secondary';
+            hostFeedback.textContent = 'If entered, must match an active CampusShield Student/Faculty ID.';
+            return true;
+        }
+
+        try {
+            const resp = await fetch(`/api/lookup-member/${encodeURIComponent(code)}`);
+            if (!resp.ok) {
+                hostLookupValid = false;
+                hostInput.classList.remove('is-valid');
+                hostInput.classList.add('is-invalid');
+                hostFeedback.className = 'small d-block mt-1 text-danger fw-semibold';
+                hostFeedback.innerHTML = `<i class="fa-solid fa-circle-xmark me-1"></i> Wrong Host ID "${code}": Not registered in CampusShield. Registration is blocked.`;
+                return false;
+            }
+            const data = await resp.json();
+            if (data.found && data.is_active) {
+                hostLookupValid = true;
+                hostInput.classList.remove('is-invalid');
+                hostInput.classList.add('is-valid');
+                hostFeedback.className = 'small d-block mt-1 text-success fw-semibold';
+                hostFeedback.innerHTML = `<i class="fa-solid fa-circle-check me-1"></i> Verified Active ${data.type}: ${data.name} (${data.department})`;
+                return true;
+            }
+            hostLookupValid = false;
+            hostInput.classList.remove('is-valid');
+            hostInput.classList.add('is-invalid');
+            hostFeedback.className = 'small d-block mt-1 text-danger fw-semibold';
+            hostFeedback.innerHTML = `<i class="fa-solid fa-circle-xmark me-1"></i> Host ID "${code}" (${data.name || 'User'}) is not an active/approved CampusShield user. Registration is blocked.`;
+            return false;
+        } catch (err) {
+            // Fall back cleanly to server-side validation if transient network error
+            return true;
+        }
+    }
+
+    if (hostInput) {
+        hostInput.addEventListener('input', () => {
+            clearTimeout(hostLookupTimer);
+            hostLookupTimer = setTimeout(verifyHostIdValue, 250);
+        });
+        hostInput.addEventListener('blur', verifyHostIdValue);
+        if (hostInput.value.trim().length > 0) {
+            verifyHostIdValue();
+        }
+    }
+
+    if (walkinForm) {
+        walkinForm.addEventListener('submit', async (e) => {
+            const personPhotoInput = document.getElementById('photoUrlInput');
+            const personPhotoFrame = document.getElementById('personPhotoFrame');
+            if (!personPhotoInput || !personPhotoInput.value.trim().startsWith('data:image')) {
+                e.preventDefault();
+                if (personPhotoFrame) {
+                    personPhotoFrame.classList.add('border-danger', 'border-2');
+                    personPhotoFrame.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                setCameraStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i> Person Current Photo is compulsory! Capture a live person photo before registering.', 'danger');
+                return;
+            }
+            if (personPhotoFrame) {
+                personPhotoFrame.classList.remove('border-danger', 'border-2');
+            }
+
+            if (hostInput && hostInput.value.trim().length > 0) {
+                const ok = await verifyHostIdValue();
+                if (!ok || !hostLookupValid) {
+                    e.preventDefault();
+                    hostInput.focus();
+                }
+            }
+        });
+    }
+
+    // Camera remains OFF on page open until the guard clicks "Start Camera"
+});
+</script>
+{% endblock %}

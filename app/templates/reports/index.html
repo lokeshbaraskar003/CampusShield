@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Analytics | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-11">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fa-solid fa-file-export text-info me-2"></i> Analytical Reports & Export Center</h3>
+                <p class="text-secondary mb-0">Generate customized campus access logs filtered by type, gate, and status</p>
+            </div>
+            <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Admin Dashboard</a>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="glass-card p-4 mb-4">
+            <form method="GET" action="{{ url_for('reports.index') }}">
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary small fw-bold">PERSON TYPE</label>
+                        <select name="person_type" class="form-select">
+                            <option value="">All Person Types</option>
+                            <option value="STUDENT" {% if person_type == 'STUDENT' %}selected{% endif %}>Students</option>
+                            <option value="FACULTY" {% if person_type == 'FACULTY' %}selected{% endif %}>Faculty</option>
+                            <option value="VISITOR" {% if person_type == 'VISITOR' %}selected{% endif %}>Visitors</option>
+                            <option value="DELIVERY" {% if person_type == 'DELIVERY' %}selected{% endif %}>Delivery Personnel</option>
+                            <option value="WORKER" {% if person_type == 'WORKER' %}selected{% endif %}>Temporary Workers</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary small fw-bold">CAMPUS GATE</label>
+                        <select name="gate_id" class="form-select">
+                            <option value="">All Gates</option>
+                            {% for g in gates %}
+                                <option value="{{ g.id }}" {% if selected_gate == g.id|string %}selected{% endif %}>{{ g.name }} ({{ g.gate_number }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary small fw-bold">STATUS</label>
+                        <select name="status" class="form-select">
+                            <option value="">All Statuses</option>
+                            <option value="INSIDE" {% if selected_status == 'INSIDE' %}selected{% endif %}>INSIDE</option>
+                            <option value="EXITED" {% if selected_status == 'EXITED' %}selected{% endif %}>EXITED</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-info w-100 fw-bold"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+                        <button type="submit" name="export" value="csv" class="btn btn-success w-100 fw-bold"><i class="fa-solid fa-download me-1"></i> CSV Export</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Report Table -->
+        <div class="glass-card p-4">
+            <div class="table-responsive">
+                <table class="table table-glass align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>ACCESS CODE</th>
+                            <th>TYPE</th>
+                            <th>NAME / IDENTIFIER</th>
+                            <th>ENTRY GATE & TIME</th>
+                            <th>EXIT GATE & TIME</th>
+                            <th>DURATION</th>
+                            <th>STATUS</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs %}
+                            <tr>
+                                <td><code>{{ log.access_id_code }}</code></td>
+                                <td><span class="badge bg-secondary">{{ log.person_type }}</span></td>
+                                <td class="fw-bold text-white">{{ log.person_display_name }}</td>
+                                <td>
+                                    <div>{{ log.entry_gate.name if log.entry_gate else '' }}</div>
+                                    <span class="small text-secondary">{{ log.entry_time.strftime('%b %d, %I:%M %p') }}</span>
+                                </td>
+                                <td>
+                                    {% if log.exit_time %}
+                                        <div>{{ log.exit_gate.name if log.exit_gate else '' }}</div>
+                                        <span class="small text-secondary">{{ log.exit_time.strftime('%b %d, %I:%M %p') }}</span>
+                                    {% else %}
+                                        <span class="text-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.duration_minutes %}
+                                        <span class="fw-bold text-info">{{ log.duration_minutes }} mins</span>
+                                    {% else %}
+                                        <span class="text-secondary">-</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.status == 'INSIDE' %}
+                                        <span class="badge-status-inside">INSIDE</span>
+                                    {% else %}
+                                        <span class="badge-status-exited">EXITED</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="7" class="text-center text-secondary py-4">No matching report records found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

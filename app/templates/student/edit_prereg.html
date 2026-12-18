@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Pre-Registration | CampusShield{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-3">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <h3 class="fw-bold mb-1"><i class="fa-solid fa-pen-to-square text-warning me-2"></i> Edit Pre-Registration</h3>
+                <p class="text-secondary mb-0">Modify visitor information before gate verification (Pass: <code class="text-info fw-bold">{{ pre.reference_code }}</code>)</p>
+            </div>
+            <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-light btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Back to Dashboard</a>
+        </div>
+
+        <!-- Security Lock Policy Banner -->
+        <div class="alert alert-warning border-warning d-flex align-items-center mb-4 py-3 shadow-sm rounded-3">
+            <i class="fa-solid fa-shield-halved fs-3 text-warning me-3"></i>
+            <div>
+                <strong class="d-block text-dark">Pre-Verification Modification Policy:</strong>
+                <span class="text-dark small">You may update or correct visitor details below as long as the visitor has <strong>not yet been verified</strong> by campus security. Once the guard verifies the visitor and records their entry at the gate, all pass details are <strong>permanently locked</strong>.</span>
+            </div>
+        </div>
+
+        <div class="glass-card p-4 p-md-5">
+            <form method="POST" action="{{ url_for('student.edit_prereg', pre_id=pre.id) }}" onsubmit="const btn = this.querySelector('button[type=submit]'); btn.disabled=true; btn.innerHTML='<i class=\'fa-solid fa-spinner fa-spin me-2\'></i> Saving Changes...';">
+                <div class="row g-3">
+                    <!-- Visitor Full Name -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">VISITOR FULL NAME *</label>
+                        <input type="text" name="visitor_name" class="form-control" placeholder="Full Name" value="{{ pre.visitor_name }}" required>
+                    </div>
+
+                    <!-- Visitor Phone Number -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">VISITOR PHONE NUMBER (10 DIGITS) *</label>
+                        <input type="text" inputmode="numeric" name="visitor_phone" pattern="[0-9]{10}" maxlength="10" class="form-control digits-only-phone" placeholder="e.g. 9876543210" value="{{ pre.visitor_phone }}" required>
+                        <span class="text-secondary small d-block mt-1">Compulsory: Only 10 numeric digits (0-9) allowed.</span>
+                    </div>
+
+                    <!-- Visitor Category -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">VISITOR CATEGORY *</label>
+                        <select name="category_id" class="form-select" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat.id }}" {% if pre.category_id == cat.id %}selected{% endif %}>{{ cat.name }} ({{ cat.type_group }})</option>
+                            {% endfor %}
+                        </select>
+                        <span class="text-secondary small d-block mt-1">Authorized for students: Parents/Guardians, Guests, Food Delivery, and Courier Delivery.</span>
+                    </div>
+
+                    <!-- Relationship -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">RELATIONSHIP</label>
+                        <input type="text" name="relationship" class="form-control" placeholder="e.g. Parent, Friend, Swiggy, Zomato, Amazon, Courier" value="{{ pre.relationship or '' }}">
+                    </div>
+
+                    <!-- Expected Visit Date -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">EXPECTED VISIT DATE *</label>
+                        <input type="date" name="visit_date" min="{{ today_date }}" value="{{ pre.visit_date.strftime('%Y-%m-%d') if pre.visit_date else today_date }}" class="form-control" required>
+                        <span class="text-secondary small d-block mt-1">Only today or upcoming dates are allowed.</span>
+                    </div>
+
+                    <!-- Valid ID Type -->
+                    <div class="col-md-6">
+                        <label class="form-label text-secondary small fw-bold">
+                            <i class="fa-solid fa-id-card me-1 text-info"></i> VALID ID TYPE (IF VISITOR HAS ID)
+                        </label>
+                        <select name="govt_id_type" class="form-select">
+                            <option value="" {% if not pre.govt_id_type %}selected{% endif %}>-- No Valid ID / None --</option>
+                            <option value="Aadhaar Card" {% if pre.govt_id_type == 'Aadhaar Card' %}selected{% endif %}>Aadhaar Card</option>
+                            <option value="PAN Card" {% if pre.govt_id_type == 'PAN Card' %}selected{% endif %}>PAN Card</option>
+                            <option value="Driving License" {% if pre.govt_id_type == 'Driving License' %}selected{% endif %}>Driving License</option>
+                            <option value="Voter ID" {% if pre.govt_id_type == 'Voter ID' %}selected{% endif %}>Voter ID</option>
+                            <option value="Passport" {% if pre.govt_id_type == 'Passport' %}selected{% endif %}>Passport</option>
+                            <option value="College / School ID" {% if pre.govt_id_type == 'College / School ID' %}selected{% endif %}>College / School ID</option>
+                            <option value="Other Govt / Photo ID" {% if pre.govt_id_type == 'Other Govt / Photo ID' %}selected{% endif %}>Other Govt / Photo ID</option>
+                        </select>
+                        <span class="text-secondary small d-block mt-1">Optional. Select ID type if visitor has an ID proof.</span>
+                    </div>
+
+                    <!-- Valid ID Number -->
+                    <div class="col-12">
+                        <label class="form-label text-secondary small fw-bold">
+                            <i class="fa-solid fa-hashtag me-1 text-info"></i> VALID ID NUMBER (IF AVAILABLE)
+                        </label>
+                        <input type="text" name="govt_id_number" class="form-control auto-uppercase-id text-uppercase" placeholder="Enter ID Number (Leave empty if none)" value="{{ pre.govt_id_number or '' }}">
+                        <span class="text-secondary small d-block mt-1">Optional. If left blank, security guard view will display <em>"Person not added or none"</em>.</span>
+                    </div>
+
+                    <!-- Vehicle Information -->
+                    {% set has_veh = (pre.vehicle_number and pre.vehicle_number.strip() and pre.vehicle_number.strip() not in ['—', 'N/A', 'None', 'NONE']) %}
+                    <div class="col-12">
+                        <div class="p-3 bg-light bg-opacity-75 rounded-3 border">
+                            <label class="form-label text-dark small fw-bold d-block mb-2">
+                                <i class="fa-solid fa-car text-primary me-1"></i> VEHICLE DETAILS (IF VISITOR HAS ANY VEHICLE)
+                            </label>
+                            <p class="text-secondary small mb-2">If the visitor is arriving with any vehicle (Bike, Scooter, Car, Auto, etc.), select Yes and mention the vehicle registration number.</p>
+                            
+                            <div class="d-flex flex-wrap gap-4 align-items-center mb-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="has_vehicle_choice" id="vehChoiceNo" value="no" {% if not has_veh %}checked{% endif %} onchange="setVehicleOption(false)">
+                                    <label class="form-check-label text-dark small fw-semibold" for="vehChoiceNo">
+                                        <i class="fa-solid fa-person-walking text-secondary me-1"></i> No Vehicle (Pedestrian / Walking)
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="has_vehicle_choice" id="vehChoiceYes" value="yes" {% if has_veh %}checked{% endif %} onchange="setVehicleOption(true)">
+                                    <label class="form-check-label text-dark small fw-semibold" for="vehChoiceYes">
+                                        <i class="fa-solid fa-motorcycle text-primary me-1"></i> Has Vehicle (Car / Bike / Scooter)
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div id="vehicleNumberBox" style="display: {% if has_veh %}block{% else %}none{% endif %};" class="mt-2">
+                                <label class="form-label text-secondary small fw-bold">MENTION VEHICLE REGISTRATION NUMBER *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white text-primary"><i class="fa-solid fa-car-side"></i></span>
+                                    <input type="text" name="vehicle_number" id="vehicleNumberInput" class="form-control auto-uppercase-id text-uppercase fw-bold" placeholder="e.g. TS09AB1234, AP10CD5678" value="{{ pre.vehicle_number or '' }}" oninput="this.value = this.value.toUpperCase()">
+                                </div>
+                                <span class="text-secondary small d-block mt-1">Mention vehicle number so security guards can cross-verify and allow the vehicle at the gate.</span>
+                            </div>
+                            <div id="noVehicleNotice" style="display: {% if has_veh %}none{% else %}block{% endif %};" class="mt-1">
+                                <span class="text-muted small"><i class="fa-solid fa-circle-info me-1"></i> Visitor will be registered without a vehicle. Guard view will show "No Vehicle".</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Purpose of Visit -->
+                    <div class="col-12">
+                        <label class="form-label text-secondary small fw-bold">PURPOSE OF VISIT *</label>
+                        <textarea name="purpose" class="form-control" rows="3" placeholder="Specify visit purpose" required>{{ pre.purpose }}</textarea>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div class="col-12 mt-4 d-flex gap-3">
+                        <button type="submit" class="btn btn-warning flex-grow-1 py-3 fw-bold rounded-3 shadow">
+                            <i class="fa-solid fa-floppy-disk me-2"></i> SAVE & UPDATE PRE-REGISTRATION
+                        </button>
+                        <a href="{{ url_for('student.dashboard') }}" class="btn btn-outline-secondary px-4 py-3 rounded-3">Cancel</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function setVehicleOption(hasVeh) {
+    const box = document.getElementById('vehicleNumberBox');
+    const input = document.getElementById('vehicleNumberInput');
+    const notice = document.getElementById('noVehicleNotice');
+    if (hasVeh) {
+        box.style.display = 'block';
+        notice.style.display = 'none';
+        input.focus();
+    } else {
+        box.style.display = 'none';
+        notice.style.display = 'block';
+        input.value = '';
+    }
+}
+</script>
+{% endblock %}

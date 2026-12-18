@@ -1,0 +1,181 @@
+<!-- Live Table Search & Filter Bar -->
+<div class="row g-2 mb-3 align-items-center">
+    <div class="col-md-7 col-lg-6">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-light border-end-0 text-secondary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text"
+                   class="form-control form-control-sm border-start-0 visitor-table-search-input"
+                   placeholder="Quick search by name, phone, Access ID (LOG-...), or type 'walk-in'..."
+                   aria-label="Search visitors in table">
+        </div>
+    </div>
+    <div class="col-md-5 col-lg-6 text-md-end text-secondary small">
+        <span class="visitor-search-count-label">Showing {{ visitor_logs|length }} visitors</span>
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="guardVisitorListTable">
+        <thead class="table-light">
+            <tr>
+                <th>VISITOR NAME</th>
+                <th>ENTRY GATE</th>
+                <th>EXIT GATE</th>
+                <th>CURRENT STATUS</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in visitor_logs %}
+                <tr class="visitor-detail-row"
+                    role="button"
+                    tabindex="0"
+                    style="cursor: pointer;"
+                    data-detail-url="{{ url_for('guard.visitor_log_detail', log_id=log.id, partial=1, next=detail_next or ('admin_dashboard' if current_user.role_name == 'ADMIN' else 'dashboard')) }}"
+                    data-full-url="{{ url_for('guard.visitor_log_detail', log_id=log.id, next=detail_next or ('admin_dashboard' if current_user.role_name == 'ADMIN' else 'dashboard')) }}"
+                    data-visitor-name="{{ log.visitor.full_name if log.visitor else log.person_display_name }}"
+                    data-search-text="{{ (log.visitor.full_name if log.visitor else log.person_display_name)|lower }} {{ log.access_id_code|lower }} {{ 'walk-in walkin walk in' if not log.is_pre_registered else 'pre-registered prereg' }} {{ (log.entry_gate.name if log.entry_gate else '')|lower }} {{ (log.exit_gate.name if log.exit_gate else '')|lower }} {{ log.status|lower }}">
+                    <td class="fw-bold text-dark">{{ log.visitor.full_name if log.visitor else log.person_display_name }}</td>
+                    <td class="fw-semibold text-dark">{{ log.entry_gate.name if log.entry_gate else 'North Gate' }}</td>
+                    <td class="text-dark">
+                        {% if log.status == 'EXITED' %}
+                            <span class="fw-semibold">{{ log.exit_gate.name if log.exit_gate else 'North Gate' }}</span>
+                        {% else %}
+                            <span class="text-secondary">—</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if log.status == 'INSIDE' %}
+                            <span class="badge bg-success-subtle text-success border border-success px-2 py-1 fw-semibold">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary px-2 py-1 fw-semibold">Exited</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% else %}
+                <tr class="visitor-empty-row">
+                    <td colspan="4" class="text-center text-secondary py-4">{{ empty_message or 'No visitors recorded yet.' }}</td>
+                </tr>
+            {% endfor %}
+            <tr class="visitor-no-match-row d-none">
+                <td colspan="4" class="text-center text-secondary py-4">
+                    <i class="fa-solid fa-circle-question me-1 text-warning"></i> No matching visitors found for your search.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Visitor Detailed View Modal -->
+<div class="modal fade" id="visitorDetailModal" tabindex="-1" aria-labelledby="visitorDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title fw-bold" id="visitorDetailModalLabel" style="color: var(--uoh-navy);">
+                    <i class="fa-solid fa-address-card me-2 text-primary"></i> Visitor Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="visitorDetailModalBody">
+                <div class="text-center py-4 text-secondary">
+                    <div class="spinner-border text-primary mb-2" role="status"></div>
+                    <div>Loading visitor details...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light justify-content-between">
+                <a href="#" id="visitorDetailFullLink" class="btn btn-outline-primary btn-sm">
+                    <i class="fa-solid fa-up-right-from-square me-1"></i> Open Full Page View
+                </a>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const modalEl = document.getElementById('visitorDetailModal');
+    const modalBody = document.getElementById('visitorDetailModalBody');
+    const modalTitle = document.getElementById('visitorDetailModalLabel');
+    const fullLink = document.getElementById('visitorDetailFullLink');
+    if (!modalEl || !modalBody || typeof bootstrap === 'undefined') return;
+
+    const modal = new bootstrap.Modal(modalEl);
+
+    function openVisitorDetail(row) {
+        const detailUrl = row.getAttribute('data-detail-url');
+        const fullUrl = row.getAttribute('data-full-url') || detailUrl;
+        const visitorName = row.getAttribute('data-visitor-name') || 'Visitor Details';
+
+        modalTitle.innerHTML = '<i class="fa-solid fa-address-card me-2 text-primary"></i> ' + visitorName;
+        if (fullLink) fullLink.setAttribute('href', fullUrl);
+        modalBody.innerHTML = '<div class="text-center py-4 text-secondary"><div class="spinner-border text-primary mb-2" role="status"></div><div>Loading visitor details...</div></div>';
+        modal.show();
+
+        fetch(detailUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (resp) {
+                if (!resp.ok) throw new Error('Failed to load visitor details');
+                return resp.text();
+            })
+            .then(function (html) {
+                modalBody.innerHTML = html;
+            })
+            .catch(function () {
+                modalBody.innerHTML = '<div class="alert alert-danger mb-0">Unable to load visitor details right now. <a href="' + fullUrl + '" class="alert-link">Open full page</a>.</div>';
+            });
+    }
+
+    document.querySelectorAll('.visitor-detail-row').forEach(function (row) {
+        row.addEventListener('click', function () {
+            openVisitorDetail(row);
+        });
+        row.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+                ev.preventDefault();
+                openVisitorDetail(row);
+            }
+        });
+    });
+
+    // Live table search filter
+    document.querySelectorAll('.visitor-table-search-input').forEach(function (searchInput) {
+        const container = searchInput.closest('.glass-card') || document;
+        const rows = container.querySelectorAll('.visitor-detail-row');
+        const countLabel = container.querySelector('.visitor-search-count-label');
+        const noMatchRow = container.querySelector('.visitor-no-match-row');
+        const totalRows = rows.length;
+
+        searchInput.addEventListener('input', function () {
+            const query = (this.value || '').trim().toLowerCase();
+            let visibleCount = 0;
+
+            rows.forEach(function (row) {
+                const searchText = row.getAttribute('data-search-text') || '';
+                if (!query || searchText.indexOf(query) !== -1) {
+                    row.classList.remove('d-none');
+                    visibleCount++;
+                } else {
+                    row.classList.add('d-none');
+                }
+            });
+
+            if (noMatchRow) {
+                if (visibleCount === 0 && totalRows > 0) {
+                    noMatchRow.classList.remove('d-none');
+                } else {
+                    noMatchRow.classList.add('d-none');
+                }
+            }
+
+            if (countLabel) {
+                if (query) {
+                    countLabel.textContent = 'Found ' + visibleCount + ' of ' + totalRows + ' visitors';
+                } else {
+                    countLabel.textContent = 'Showing ' + totalRows + ' visitors';
+                }
+            }
+        });
+    });
+});
+</script>

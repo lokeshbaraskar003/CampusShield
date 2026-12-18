@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CampusShield | Smart Campus Visitor & Entry Portal{% endblock %}</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <!-- Custom Design System CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-glass sticky-top">
+        <div class="container-fluid px-2 px-sm-3 px-lg-4">
+            <a class="navbar-brand d-flex align-items-center py-1 text-decoration-none" href="{{ url_for('auth.index') }}">
+                <img src="{{ url_for('static', filename='images/uoh_logo.png') }}" alt="University of Hyderabad Seal" class="brand-emblem me-2" style="width: 38px; height: 38px; object-fit: contain; background: #ffffff; border-radius: 50%; padding: 2px; box-shadow: 0 0 0 1.5px rgba(212, 175, 55, 0.9);">
+                <div class="d-flex flex-column justify-content-center text-start">
+                    <div class="d-flex align-items-center gap-1.5 gap-sm-2">
+                        <span class="brand-title">CampusShield</span>
+                        <span class="brand-badge">UoH Portal</span>
+                    </div>
+                    <span class="brand-subtitle d-none d-sm-block">UNIVERSITY OF HYDERABAD • SECURITY DIVISION</span>
+                    <span class="brand-subtitle d-block d-sm-none" style="letter-spacing: 0.5px;">UOH SECURITY DIVISION</span>
+                </div>
+            </a>
+            <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMain" aria-controls="navbarMain" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarMain">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-stretch align-items-lg-center pt-2 pt-lg-0">
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.role_name == 'ADMIN' %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.dashboard') }}"><i class="fa-solid fa-chart-line me-1"></i> Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('guard.entry_logs') }}"><i class="fa-solid fa-clipboard-list me-1"></i> Visitor Logs</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.users') }}"><i class="fa-solid fa-users-gear me-1"></i> Users</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.blacklist') }}"><i class="fa-solid fa-ban me-1 text-danger"></i> Blacklist</a></li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><i class="fa-solid fa-building-columns me-1"></i> Master Data</a>
+                                <ul class="dropdown-menu dropdown-menu-dark">
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.departments') }}"><i class="fa-solid fa-building-columns me-2"></i> Departments</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.hostels') }}"><i class="fa-solid fa-hotel me-2"></i> Hostels</a></li>
+                                    <li><a class="dropdown-item" href="{{ url_for('admin.gates') }}"><i class="fa-solid fa-torii-gate me-2"></i> Campus Gates</a></li>
+                                </ul>
+                            </li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('reports.index') }}"><i class="fa-solid fa-file-export me-1"></i> Reports</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.audit_logs') }}"><i class="fa-solid fa-clock-rotate-left me-1"></i> Audit Logs</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.settings') }}"><i class="fa-solid fa-gear me-1"></i> Settings</a></li>
+                        {% elif current_user.role_name == 'GUARD' %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('guard.dashboard') }}"><i class="fa-solid fa-shield-cat me-1 text-warning"></i> Guard Hub</a></li>
+                            <li class="nav-item"><a class="nav-link text-info fw-bold" href="{{ url_for('guard.verify_visitor') }}"><i class="fa-solid fa-qrcode me-1"></i> Scan / Verify Visitor</a></li>
+                            <li class="nav-item"><a class="nav-link text-success fw-bold" href="{{ url_for('guard.verify_member') }}"><i class="fa-solid fa-id-card me-1"></i> Verify College ID</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('guard.register_visitor') }}"><i class="fa-solid fa-user-plus me-1"></i> Walk-in Check-in</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('guard.active_inside') }}"><i class="fa-solid fa-person-walking-arrow-right me-1"></i> Active Inside</a></li>
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('guard.entry_logs') }}"><i class="fa-solid fa-clipboard-list me-1 text-warning"></i> Entry / Exit Records</a></li>
+                        {% elif current_user.role_name == 'STUDENT' %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('student.dashboard') }}"><i class="fa-solid fa-user-graduate me-1"></i> My Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link text-info" href="{{ url_for('student.pre_register') }}"><i class="fa-solid fa-calendar-plus me-1"></i> Pre-Register Visitor</a></li>
+                        {% elif current_user.role_name == 'FACULTY' %}
+                            <li class="nav-item"><a class="nav-link" href="{{ url_for('faculty.dashboard') }}"><i class="fa-solid fa-user-tie me-1"></i> Faculty Dashboard</a></li>
+                            <li class="nav-item"><a class="nav-link text-info" href="{{ url_for('faculty.pre_register') }}"><i class="fa-solid fa-calendar-plus me-1"></i> Pre-Register Guest</a></li>
+                        {% endif %}
+
+                        <li class="nav-item ms-lg-3 dropdown">
+                            <a class="nav-link dropdown-toggle btn btn-outline-light btn-sm px-3 rounded-pill" href="#" role="button" data-bs-toggle="dropdown">
+                                <i class="fa-solid fa-circle-user me-1" style="color: var(--uoh-gold);"></i> {{ current_user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}"><i class="fa-solid fa-id-badge me-2"></i> Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="fa-solid fa-right-from-bracket me-2"></i> Logout</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item"><a class="btn btn-warning btn-sm px-4 rounded-pill fw-bold text-dark" href="{{ url_for('auth.login') }}"><i class="fa-solid fa-right-to-bracket me-1"></i> Portal Login</a></li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="container-fluid py-3 py-md-4 px-2 px-sm-3 px-lg-4">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="row justify-content-center">
+                    <div class="col-lg-10">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border mb-4" role="alert">
+                                <i class="fa-solid fa-circle-info me-2"></i> {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Official Institutional Footer (Compact) -->
+    <footer class="footer-glass py-2 mt-auto">
+        <div class="container-fluid px-2 px-sm-3 px-lg-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="d-flex align-items-center mb-1">
+                        <img src="{{ url_for('static', filename='images/uoh_logo.png') }}" alt="University of Hyderabad Seal" style="width: 26px; height: 26px; object-fit: contain; background: #ffffff; border-radius: 50%; padding: 1.5px; box-shadow: 0 0 0 1px rgba(212, 175, 55, 0.9);" class="me-2">
+                        <span class="footer-brand me-2" style="font-size: 0.95rem;">CampusShield</span>
+                        <span class="badge bg-light text-dark border border-secondary small" style="font-size: 0.65rem; padding: 2px 6px;">Security Division</span>
+                    </div>
+                    <div class="text-secondary small" style="font-size: 0.75rem;">
+                        <i class="fa-solid fa-location-dot me-1 text-light"></i> University of Hyderabad, Prof. C.R. Rao Road, Gachibowli 500046
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="small text-secondary" style="font-size: 0.78rem;">
+                        <div><a href="tel:+914023132100" class="footer-link"><i class="fa-solid fa-phone me-1.5 text-danger"></i> Helpline: +91 40 2313 2100</a></div>
+                        <div><a href="mailto:campusshield7@gmail.com" class="footer-link"><i class="fa-solid fa-envelope me-1.5 text-warning"></i> Contact Admin: campusshield7@gmail.com</a></div>
+                    </div>
+                </div>
+                <div class="col-md-3 text-md-end">
+                    <div class="small text-secondary" style="font-size: 0.78rem;">
+                        <span class="text-white fw-bold d-block text-uppercase" style="font-size: 0.7rem;"><i class="fa-solid fa-clock me-1 text-success"></i> Gate Operational Status</span>
+                        <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 0.48rem;"></i> South Gate (24x7 Active)</div>
+                        <div><i class="fa-solid fa-circle text-success me-1" style="font-size: 0.48rem;"></i> North Gate (24x7 Active)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="border-top border-secondary mt-2 pt-1 text-center small text-secondary" style="font-size: 0.72rem;">
+                © 2026 CampusShield — University of Hyderabad Security Division. All Rights Reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- HTML5 QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
