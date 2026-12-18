@@ -2,8 +2,7 @@
 
 **Master of Computer Applications (MCA) Major Project**  
 **School of Computer and Information Sciences (SCIS), University of Hyderabad**  
-**Authors:** Rishabh Omar (25MCMC27) & Lokesh Baraskar (25MCMC38)  
-**Project Guide & Supervisor:** Dr. Naveen Nekuri Sir  
+**Team Members (2):** Rishabh Omar (25MCMC27) & Lokesh Baraskar (25MCMC38)  
 
 ---
 
@@ -109,8 +108,16 @@ Open your browser and navigate to: **`http://127.0.0.1:5000`**
 
 ---
 
+## 👥 Team Members
+
+This project is developed by **2 Team Members**:
+1. **Rishabh Omar (`25MCMC27`)** — Frontend UI/UX, Gate Operations, WebRTC Live Camera Integration & Black-Box Testing
+2. **Lokesh Baraskar (`25MCMC38`)** — Database Architecture, Backend Services, RBAC Security & White-Box Automated Testing
+
+---
+
 ## 🧪 Run Automated Tests
 ```bash
 python -m unittest discover tests
 ```
-*Result:* **31/31 Tests Passed (100% OK in ~83s)** across authentication, zero-log privacy, on-demand camera walk-in check-in, guard ID card proof uploads, duplicate pass prevention, and multi-gate handovers.
+*Result:* **32/32 Tests Passed (100% OK)** across authentication, zero-log privacy, on-demand camera walk-in check-in, guard ID card proof uploads, passcode exit search, duplicate pass prevention, and multi-gate handovers.
